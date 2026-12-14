@@ -514,6 +514,12 @@ typedef struct {
 	int64_t ins, end;            /* where to insert colour ops; end of the painting operator */
 	ce_colour fill, stroke;
 	char *text;                  /* UTF-8, text objects only */
+	/* for moving */
+	fz_matrix ctm;               /* CTM when painted */
+	int optok;                   /* token index of the painting operator */
+	int clip;                    /* path also sets a clip (W/W*): not movable */
+	fz_matrix tm0, tm1, tlm1;    /* text: matrix before / after the show, line matrix after */
+	float fs, tz;
 } ce_obj;
 
 typedef struct {
@@ -523,7 +529,7 @@ typedef struct {
 	ce_obj *objs; int nobjs, capobjs;
 	ce_gs gs[64]; int gsp;
 	fz_matrix tm, tlm;
-	fz_rect path; int path_first; int path_empty;
+	fz_rect path; int path_first; int path_empty; int path_clip;
 	/* font cache */
 	struct { char name[128]; pdf_font_desc *fd; } fonts[64]; int nfonts;
 } ce;
@@ -658,6 +664,8 @@ static void ce_add_obj(ce *e, const char *kind, fz_rect bbox, int64_t ins, int64
 	o = &e->objs[e->nobjs];
 	o->index = e->nobjs; o->kind = kind; o->bbox = bbox; o->ins = ins; o->end = end;
 	o->fill = e->gs[e->gsp].fill; o->stroke = e->gs[e->gsp].stroke; o->text = text;
+	o->ctm = e->gs[e->gsp].ctm; o->optok = -1; o->clip = 0;
+	o->tm0 = o->tm1 = o->tlm1 = fz_identity; o->fs = e->gs[e->gsp].fs; o->tz = e->gs[e->gsp].tz;
 	e->nobjs++;
 }
 
@@ -808,14 +816,15 @@ static void ce_run_content(ce *e, ce_show_fn *show, void *opaque)
 		else if (!strcmp(op, "G") || !strcmp(op, "RG") || !strcmp(op, "K") || !strcmp(op, "CS") || !strcmp(op, "SC") || !strcmp(op, "SCN"))
 			ce_set_colour(e, &g->stroke, op, a, b, 1);
 		/* paths */
-		else if (!strcmp(op, "m") || !strcmp(op, "l")) { if (e->path_empty) { e->path_first = a; e->path = fz_empty_rect; e->path_empty = 0; } if (nn >= 2) ce_path_point(e, nums[0], nums[1]); }
-		else if (!strcmp(op, "c") || !strcmp(op, "v") || !strcmp(op, "y")) { int j; if (e->path_empty) { e->path_first = a; e->path = fz_empty_rect; e->path_empty = 0; } for (j = 0; j + 1 < nn; j += 2) ce_path_point(e, nums[j], nums[j + 1]); }
+		else if (!strcmp(op, "m") || !strcmp(op, "l")) { if (e->path_empty) { e->path_first = a; e->path = fz_empty_rect; e->path_empty = 0; e->path_clip = 0; } if (nn >= 2) ce_path_point(e, nums[0], nums[1]); }
+		else if (!strcmp(op, "c") || !strcmp(op, "v") || !strcmp(op, "y")) { int j; if (e->path_empty) { e->path_first = a; e->path = fz_empty_rect; e->path_empty = 0; e->path_clip = 0; } for (j = 0; j + 1 < nn; j += 2) ce_path_point(e, nums[j], nums[j + 1]); }
 		else if (!strcmp(op, "re") && nn == 4) {
-			if (e->path_empty) { e->path_first = a; e->path = fz_empty_rect; e->path_empty = 0; }
+			if (e->path_empty) { e->path_first = a; e->path = fz_empty_rect; e->path_empty = 0; e->path_clip = 0; }
 			ce_path_point(e, nums[0], nums[1]); ce_path_point(e, nums[0] + nums[2], nums[1] + nums[3]);
 			ce_path_point(e, nums[0] + nums[2], nums[1]); ce_path_point(e, nums[0], nums[1] + nums[3]);
 		}
-		else if (!strcmp(op, "h") || !strcmp(op, "W") || !strcmp(op, "W*")) { }
+		else if (!strcmp(op, "h")) { }
+		else if (!strcmp(op, "W") || !strcmp(op, "W*")) { e->path_clip = 1; }
 		else if (!strcmp(op, "n")) { e->path_empty = 1; }
 		else if (!strcmp(op, "f") || !strcmp(op, "F") || !strcmp(op, "f*") || !strcmp(op, "S") || !strcmp(op, "s") ||
 		         !strcmp(op, "B") || !strcmp(op, "B*") || !strcmp(op, "b") || !strcmp(op, "b*")) {
@@ -824,6 +833,7 @@ static void ce_run_content(ce *e, ce_show_fn *show, void *opaque)
 				fz_rect r = e->path;
 				if (strcmp(kind, "fill")) { float ex = g->lw * fz_matrix_expansion(g->ctm) / 2; r.x0 -= ex; r.y0 -= ex; r.x1 += ex; r.y1 += ex; }
 				ce_add_obj(e, kind, r, e->toks[e->path_first].start, t->end, NULL);
+				e->objs[e->nobjs - 1].optok = i; e->objs[e->nobjs - 1].clip = e->path_clip;
 			}
 			e->path_empty = 1;
 		}
@@ -860,9 +870,13 @@ static void ce_run_content(ce *e, ce_show_fn *show, void *opaque)
 			for (k = 0; k < r.n; k++) { x += -r.g[k].kern_before / 1000 * g->fs * g->tz / 100; x += glyph_adv(g, &r.g[k]); }
 			x += -r.tail_kern / 1000 * g->fs * g->tz / 100;
 			if (show) show(e, opaque, op, i, a, b, &r);
-			{
+			/* a show with no glyphs (e.g. "[-250] TJ", which only moves the pen) is not an object */
+			if (r.n > 0) {
 				fz_rect tr = fz_make_rect(fminf(0, x), desc * g->fs + g->ts, fmaxf(0, x), asc * g->fs + g->ts);
+				ce_obj *no;
 				ce_add_obj(e, "text", fz_transform_rect(tr, fz_concat(start, g->ctm)), a < b ? e->toks[a].start : t->start, t->end, run_utf8(ctx, &r));
+				no = &e->objs[e->nobjs - 1];
+				no->optok = i; no->tm0 = start; no->tm1 = fz_concat(fz_translate(x, 0), e->tm); no->tlm1 = e->tlm;
 			}
 			e->tm = fz_concat(fz_translate(x, 0), e->tm);
 			fz_free(ctx, r.g);
@@ -876,9 +890,17 @@ static void ce_run_content(ce *e, ce_show_fn *show, void *opaque)
 				ce_add_obj(e, "form", fz_transform_rect(bb, fz_concat(m, g->ctm)), e->toks[a].start, t->end, NULL);
 			} else
 				ce_add_obj(e, "image", fz_transform_rect(fz_unit_rect, g->ctm), e->toks[a].start, t->end, NULL);
+			e->objs[e->nobjs - 1].optok = i;
 		}
-		else if (!strcmp(op, "EI")) ce_add_obj(e, "image", fz_transform_rect(fz_unit_rect, g->ctm), t->start, t->end, NULL);
-		else if (!strcmp(op, "sh")) ce_add_obj(e, "shading", pdf_dict_get_inheritable_rect(ctx, e->pageobj, PDF_NAME(MediaBox)), b > a ? e->toks[a].start : t->start, t->end, NULL);
+		else if (!strcmp(op, "EI")) {
+			/* inline image: the object starts at its BI */
+			int j = i - 1; int64_t st = t->start;
+			while (j >= 0 && !(e->toks[j].type == PDF_TOK_KEYWORD && !strcmp(e->toks[j].str, "BI"))) j--;
+			if (j >= 0) st = e->toks[j].start;
+			ce_add_obj(e, "image", fz_transform_rect(fz_unit_rect, g->ctm), st, t->end, NULL);
+			e->objs[e->nobjs - 1].optok = i;
+		}
+		else if (!strcmp(op, "sh")) { ce_add_obj(e, "shading", pdf_dict_get_inheritable_rect(ctx, e->pageobj, PDF_NAME(MediaBox)), b > a ? e->toks[a].start : t->start, t->end, NULL); e->objs[e->nobjs - 1].optok = i; }
 	}
 }
 
@@ -980,6 +1002,14 @@ static void put_resource(fz_context *ctx, pdf_document *doc, pdf_obj *pageobj, p
 
 /* ------------------------------------------------------------------ list / recolour objects */
 
+static int obj_movable(const ce_obj *o)
+{
+	if (o->optok < 0 || o->clip) return 0;
+	if (!strcmp(o->kind, "shading")) return 0;
+	if (!strcmp(o->kind, "text") && o->fs == 0) return 0;
+	return 1;
+}
+
 char *ppv_list_objects(ppv_doc *d, int page, char *err, int errlen)
 {
 	fz_context *ctx = d->ctx;
@@ -1000,6 +1030,7 @@ char *ppv_list_objects(ppv_doc *d, int page, char *err, int errlen)
 			colour_desc(&o->fill, fill, sizeof fill); colour_desc(&o->stroke, stroke, sizeof stroke);
 			if (i) fz_append_byte(ctx, b, ',');
 			fz_append_printf(ctx, b, "{\"i\":%d,\"kind\":", o->index); json_str(ctx, b, o->kind);
+			fz_append_printf(ctx, b, ",\"mov\":%d", obj_movable(o) ? 1 : 0);
 			fz_append_printf(ctx, b, ",\"bbox\":[%.3f,%.3f,%.3f,%.3f],\"fill\":", o->bbox.x0, o->bbox.y0, o->bbox.x1, o->bbox.y1);
 			json_str(ctx, b, fill); fz_append_string(ctx, b, ",\"stroke\":"); json_str(ctx, b, stroke);
 			if (o->text) { fz_append_string(ctx, b, ",\"text\":"); json_str(ctx, b, o->text); }
@@ -1090,6 +1121,7 @@ typedef struct {
 	/* fonts that need a fallback (report mode) */
 	char need[32][128]; char needchars[32][64]; int nneed;
 	char needinfo[32][256];
+	int only_index;   /* >= 0: change only the text object with this index (whole run) */
 } tr_state;
 
 static int utf8_to_runes(const char *s, int *out, int max)
@@ -1168,6 +1200,7 @@ static void tr_show(ce *e, void *opaque, const char *op, int optok, int a, int b
 	out_glyph *og; int nog = 0;
 	char reason[200]; reason[0] = 0;
 	if (!fd || r->n == 0 || st->nfind == 0) return;
+	if (st->only_index >= 0 && e->nobjs != st->only_index) return;   /* the object this show becomes is objs[nobjs] */
 	/* flatten to characters with glyph index */
 	for (i = 0; i < r->n; i++) nch += r->g[i].nu;
 	chars = fz_malloc(ctx, (nch + 1) * sizeof(int)); cg = fz_malloc(ctx, (nch + 1) * sizeof(int));
@@ -1295,7 +1328,7 @@ static void tr_show(ce *e, void *opaque, const char *op, int optok, int a, int b
 	fz_free(ctx, chars); fz_free(ctx, cg); fz_free(ctx, og);
 }
 
-char *ppv_text_replace(ppv_doc *d, int page, const char *find, const char *repl, const char *fallbacks, int keep_in_place, int apply, char *err, int errlen)
+static char *text_edit(ppv_doc *d, int page, const char *find, const char *repl, const char *fallbacks, int keep_in_place, int apply, int only_index, char *err, int errlen)
 {
 	fz_context *ctx = d->ctx;
 	tr_state st;
@@ -1303,6 +1336,7 @@ char *ppv_text_replace(ppv_doc *d, int page, const char *find, const char *repl,
 	int first, last, p, found = 0, i;
 	ce e;
 	memset(&st, 0, sizeof st);
+	st.only_index = only_index;
 	memset(&e, 0, sizeof e);
 	st.find = calloc(1024, sizeof(int)); st.repl = calloc(1024, sizeof(int));
 	st.nfind = utf8_to_runes(find, st.find, 1024); st.nrepl = utf8_to_runes(repl, st.repl, 1024);
@@ -1363,6 +1397,117 @@ char *ppv_text_replace(ppv_doc *d, int page, const char *find, const char *repl,
 	}
 	fz_catch(ctx) { seterr(err, errlen, fz_caught_message(ctx)); free(out); return NULL; }
 	return out;
+}
+
+char *ppv_text_replace(ppv_doc *d, int page, const char *find, const char *repl, const char *fallbacks, int keep_in_place, int apply, char *err, int errlen)
+{
+	return text_edit(d, page, find, repl, fallbacks, keep_in_place, apply, -1, err, errlen);
+}
+
+char *ppv_text_set_object(ppv_doc *d, int page, int index, const char *text, const char *fallbacks, int apply, char *err, int errlen)
+{
+	fz_context *ctx = d->ctx;
+	ce e;
+	char *old = NULL, *out;
+	memset(&e, 0, sizeof e);
+	fz_var(old);
+	fz_try(ctx) {
+		ce_init(&e, ctx, d->pdf, page);
+		ce_run_content(&e, NULL, NULL);
+		if (index < 0 || index >= e.nobjs) fz_throw(ctx, FZ_ERROR_GENERIC, "object %d is not on page %d", index, page + 1);
+		if (strcmp(e.objs[index].kind, "text") || !e.objs[index].text || !e.objs[index].text[0])
+			fz_throw(ctx, FZ_ERROR_GENERIC, "this object is not text");
+		if (!text || !text[0]) fz_throw(ctx, FZ_ERROR_GENERIC, "the new text is empty");
+		old = fz_strdup(ctx, e.objs[index].text);
+	}
+	fz_always(ctx) ce_fin(&e);
+	fz_catch(ctx) { seterr(err, errlen, fz_caught_message(ctx)); return NULL; }
+	out = text_edit(d, page, old, text, fallbacks, 0, apply, index, err, errlen);
+	fz_free(ctx, old);
+	return out;
+}
+
+/* ------------------------------------------------------------------ move */
+
+static void fmt_matrix(char *out, int outlen, fz_matrix m)
+{
+	snprintf(out, outlen, "%.6g %.6g %.6g %.6g %.6g %.6g", m.a, m.b, m.c, m.d, m.e, m.f);
+}
+
+/* Moves an object by dx, dy (page space): a translation through ppv_transform_object. */
+int ppv_move_object(ppv_doc *d, int page, int index, float dx, float dy, char *err, int errlen)
+{
+	return ppv_transform_object(d, page, index, 1, 0, 0, 1, dx, dy, err, errlen);
+}
+
+int ppv_transform_object(ppv_doc *d, int page, int index, float pa, float pb, float pc, float pd, float pe, float pf, char *err, int errlen)
+{
+	fz_context *ctx = d->ctx;
+	ce e;
+	ce_patches ps;
+	int rc = 0;
+	memset(&e, 0, sizeof e); memset(&ps, 0, sizeof ps);
+	fz_try(ctx) {
+		ce_obj *o;
+		fz_matrix m;
+		char cm[200], buf[1600];
+		ce_init(&e, ctx, d->pdf, page);
+		ce_run_content(&e, NULL, NULL);
+		if (index < 0 || index >= e.nobjs) fz_throw(ctx, FZ_ERROR_GENERIC, "object %d is not on page %d", index, page + 1);
+		o = &e.objs[index];
+		if (!obj_movable(o)) fz_throw(ctx, FZ_ERROR_GENERIC, "this %s can't be moved or resized", o->kind);
+		if (fabsf(fz_matrix_expansion(o->ctm)) < 1e-9f) fz_throw(ctx, FZ_ERROR_GENERIC, "this object has no size");
+		{
+			fz_matrix pm = { pa, pb, pc, pd, pe, pf };
+			if (fabsf(pa * pd - pb * pc) < 1e-6f) fz_throw(ctx, FZ_ERROR_GENERIC, "the object can't be scaled to nothing");
+			/* transform in page space: p * M * ctm = p * ctm * P  =>  M = ctm * P * ctm^-1 */
+			m = fz_concat(fz_concat(o->ctm, pm), fz_invert_matrix(o->ctm));
+		}
+		fmt_matrix(cm, sizeof cm, m);
+		if (strcmp(o->kind, "text")) {
+			snprintf(buf, sizeof buf, "\nq %s cm\n", cm);
+			patch_add(ctx, &ps, o->ins, o->ins, buf);
+			patch_add(ctx, &ps, o->end, o->end, "\nQ\n");
+		} else {
+			/* Inside a text object q/cm are not allowed: close it, move, reopen at the same text position,
+			 * then restore and put the pen back where the original show left it. */
+			const char *op = e.toks[o->optok].str;
+			char t0[200], tl[200], pre[600], post[600], strsrc[1];
+			fz_matrix delta = fz_concat(o->tm1, fz_invert_matrix(o->tlm1));
+			(void)strsrc;
+			fmt_matrix(t0, sizeof t0, o->tm0);
+			fmt_matrix(tl, sizeof tl, o->tlm1);
+			if (op[0] == '\'' || op[0] == '"') {
+				/* rewrite the line-advancing show as a plain Tj (the line move is already in tm0) */
+				int a = -1, j, ok = 1;
+				char sbuf[1200], aw[64] = "", ac[64] = "";
+				for (j = o->optok - 1; j >= 0 && e.toks[j].type != PDF_TOK_KEYWORD; j--) a = j;
+				if (a < 0) fz_throw(ctx, FZ_ERROR_GENERIC, "can't move this text");
+				ce_span(&e, o->optok - 1, o->optok - 1, sbuf, sizeof sbuf, &ok);
+				if (!ok) fz_throw(ctx, FZ_ERROR_GENERIC, "this text run is too long to move");
+				if (op[0] == '"') { ce_span(&e, a, a, aw, sizeof aw, &ok); ce_span(&e, a + 1, a + 1, ac, sizeof ac, &ok); }
+				snprintf(pre, sizeof pre, "%s%s%s%s", op[0] == '"' ? aw : "", op[0] == '"' ? " Tw " : "", op[0] == '"' ? ac : "", op[0] == '"' ? " Tc " : "");
+				snprintf(buf, sizeof buf, "\n%sET q %s cm BT %s Tm %s Tj ", pre, cm, t0, sbuf);
+				patch_add(ctx, &ps, e.toks[a].start, e.toks[o->optok].end, buf);
+			} else {
+				snprintf(buf, sizeof buf, "\nET q %s cm BT %s Tm\n", cm, t0);
+				patch_add(ctx, &ps, o->ins, o->ins, buf);
+			}
+			if (fabsf(delta.a - 1) < 1e-4f && fabsf(delta.d - 1) < 1e-4f && fabsf(delta.b) < 1e-4f && fabsf(delta.c) < 1e-4f && fabsf(delta.f) < 1e-3f && o->fs != 0 && o->tz != 0) {
+				float k = -delta.e * 1000 / (o->fs * o->tz / 100);
+				if (fabsf(delta.e) > 1e-4f) snprintf(post, sizeof post, "\nET Q BT %s Tm [%.6g] TJ\n", tl, k);
+				else snprintf(post, sizeof post, "\nET Q BT %s Tm\n", tl);
+			} else {
+				char t1[200]; fmt_matrix(t1, sizeof t1, o->tm1);
+				snprintf(post, sizeof post, "\nET Q BT %s Tm\n", t1);
+			}
+			patch_add(ctx, &ps, o->end, o->end, post);
+		}
+		ce_commit(&e, &ps);
+	}
+	fz_always(ctx) { patches_fin(ctx, &ps); ce_fin(&e); }
+	fz_catch(ctx) { seterr(err, errlen, fz_caught_message(ctx)); rc = -1; }
+	return rc;
 }
 
 /* ------------------------------------------------------------------ save */

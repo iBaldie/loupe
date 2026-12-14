@@ -95,13 +95,19 @@ extension SelfTest {
         check("reset clears the stored flag", !d.bool(forKey: DefaultPDF.dontAskKey) && d.object(forKey: DefaultPDF.snoozeUntilKey) == nil)
 
         // Preference migration from the previous bundle identifier.
-        let legacyName = "loupe.identity.test.legacy.\(UUID().uuidString)"
-        let currentName = "loupe.identity.test.current.\(UUID().uuidString)"
-        let legacyUD = UserDefaults(suiteName: legacyName)!
-        let currentUD = UserDefaults(suiteName: currentName)!
+        // Throwaway suites in the self-test temp folder (absolute suite names), like the other test suites,
+        // so no loupe.identity.test.*.plist is ever written to ~/Library/Preferences.
+        let legacyUD = testDefaults("loupe.identity.test.legacy.")
+        let currentUD = testDefaults("loupe.identity.test.current.")
+        let legacyName = testSuiteNames[testSuiteNames.count - 2]
+        let currentName = testSuiteNames[testSuiteNames.count - 1]
         defer {
             legacyUD.removePersistentDomain(forName: legacyName)
             currentUD.removePersistentDomain(forName: currentName)
+            // Also remove the plist files themselves (removePersistentDomain can leave an empty {} file behind).
+            for n in [legacyName, currentName] where SelfTest.isOwnTestPrefsFile(n) {
+                try? FileManager.default.removeItem(atPath: n + ".plist")
+            }
         }
         legacyUD.set("type", forKey: "loupe.callas.grouping")
         legacyUD.set(true, forKey: "loupe.defaultPDF.dontAsk")

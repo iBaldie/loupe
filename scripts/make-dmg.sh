@@ -2,7 +2,7 @@
 # Builds the polished Loupe disk image: window size, icon positions, icon size, hidden toolbar and a
 # background picture (drag-to-Applications). Run on the Mac.
 #
-#   scripts/make-dmg.sh <App.app> <style 1-4 or 2a-2f | path-to-background-base> [out.dmg]
+#   scripts/make-dmg.sh <App.app> [style neutral (default) | 1-4 | 2a-2f | black | path-to-background-base] [out.dmg]
 #
 #   style 1 = frosted-pastel, 2 = dark-halftone, 3 = clean-minimal, 4 = print-marks (dmg/backgrounds/)
 #
@@ -14,8 +14,10 @@ set -eo pipefail
 cd "$(dirname "$0")/.."
 SRC=$(pwd)
 APP=${1:?usage: make-dmg.sh <App.app> <style 1-4> [out.dmg]}
-STYLE=${2:?style 1-4}
-OUT=${3:-"$SRC/../dist-release/Loupe-1.0.0.dmg"}
+# Style defaults to "neutral": an appearance-neutral background that reads in both Light and Dark
+# Finder windows (Finder cannot switch a DMG background or .VolumeIcon.icns with appearance).
+STYLE=${2:-neutral}
+OUT=${3:-"$SRC/../dist-release/Loupe-$(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "$APP/Contents/Info.plist").dmg"}
 [ -d "$APP" ] || { echo "no such app: $APP" >&2; exit 1; }
 # bash 3.2 (macOS) does not reliably `source <(...)`; write a temp file instead.
 CONF_ENV=$(mktemp)
@@ -37,6 +39,7 @@ case "$STYLE" in
   2f|f) BASE=dmg/backgrounds/bg-2f-mix-curve ;;
   site|dark|2g) BASE=dmg/backgrounds/bg-site-dark ;;
   black|site-black) BASE=dmg/backgrounds/bg-site-black ;;
+  neutral|auto) BASE=dmg/backgrounds/bg-neutral ;;
   3) BASE=dmg/backgrounds/bg-3-clean-minimal ;;
   4) BASE=dmg/backgrounds/bg-4-print-marks ;;
   *) BASE=${STYLE%.png} ;;
@@ -61,6 +64,11 @@ cp README.md "$STAGE/.README.md" 2>/dev/null || true
 cp Resources/COPYRIGHT.txt "$STAGE/.COPYRIGHT.txt" 2>/dev/null || true
 ICNS="$APP/Contents/Resources/AppIcon.icns"
 if [ -f "$ICNS" ]; then cp "$ICNS" "$STAGE/.VolumeIcon.icns"; fi
+# Neutral style: mid-grey volume icon (dmg/VolumeIcon-neutral.iconset), which reads on light and dark
+# desktops. .VolumeIcon.icns is a plain .icns, so it cannot follow the system appearance.
+if [ "$BASE" = "dmg/backgrounds/bg-neutral" ] && [ -d dmg/VolumeIcon-neutral.iconset ]; then
+  iconutil -c icns dmg/VolumeIcon-neutral.iconset -o "$STAGE/.VolumeIcon.icns"
+fi
 
 echo "==> writable image"
 SIZE_MB=$(( $(du -sm "$STAGE" | awk '{print $1}') + 40 ))

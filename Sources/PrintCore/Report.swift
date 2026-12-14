@@ -83,7 +83,7 @@ public struct PreflightReport: Codable, Sendable {
 }
 
 public enum AppInfo {
-    public static let version = "1.0.0"
+    public static let version = "1.1.0"
     public static let bundleID = "uk.liambaldwin.loupe"
     /// Previous identity, used to migrate preferences and a stale default-PDF handler.
     public static let legacyBundleID = "com.printevolved.loupe"

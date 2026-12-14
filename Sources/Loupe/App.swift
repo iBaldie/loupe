@@ -43,6 +43,25 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
+    /// Quitting with content edits that were never saved asks first (scripted runs never ask).
+    func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        MainActor.assumeIsolated {
+            guard !LaunchOptions.shared.automation else { return .terminateNow }
+            let dirty = ViewerModel.modelsWithUnsavedEdits
+            guard !dirty.isEmpty else { return .terminateNow }
+            let a = NSAlert()
+            a.alertStyle = .warning
+            a.messageText = dirty.count == 1
+                ? "“\(dirty[0].fileName)” has edits that haven't been saved."
+                : "\(dirty.count) documents have edits that haven't been saved."
+            a.informativeText = "If you quit now, the edits are lost. Cancel, then use Save Edits (⌘S) in each window to keep them. Original files are never changed."
+            a.addButton(withTitle: "Cancel")
+            let quit = a.addButton(withTitle: "Quit Anyway")
+            quit.hasDestructiveAction = true
+            return a.runModal() == .alertSecondButtonReturn ? .terminateNow : .terminateCancel
+        }
+    }
+
     func applicationDidFinishLaunching(_ notification: Notification) {
         Timing.startStallMonitor()
         if let path = LaunchOptions.shared.openPath {
@@ -81,6 +100,14 @@ extension FocusedValues {
 
 struct ViewerCommands: Commands {
     @FocusedValue(\.viewer) var viewer
+    private var undoTitle: String { viewer?.edit.undoName.map { "Undo \($0)" } ?? "Undo" }
+    private var redoTitle: String { viewer?.edit.redoName.map { "Redo \($0)" } ?? "Redo" }
+    @MainActor static var textFieldFocused: Bool { NSApp.keyWindow?.firstResponder is NSText }
+    /// Sends undo:/redo: to the focused text field (if any). Returns true when it handled it.
+    @MainActor static func sendToTextField(_ action: String) -> Bool {
+        guard textFieldFocused else { return false }
+        return NSApp.sendAction(Selector((action)), to: nil, from: nil)
+    }
 
     var body: some Commands {
         CommandGroup(replacing: .appSettings) {
@@ -102,7 +129,26 @@ struct ViewerCommands: Commands {
             Button("Toggle Page Boxes") { viewer?.showBoxes.toggle() }.keyboardShortcut("b", modifiers: [.command, .shift])
             Button("Toggle Box Measurements") { viewer?.showBoxMeasurements.toggle() }.keyboardShortcut("m", modifiers: [.command, .shift])
         }
+        CommandGroup(replacing: .undoRedo) {
+            // Text fields keep their own typing undo; otherwise Undo/Redo step through the content edits.
+            Button(undoTitle) { if !Self.sendToTextField("undo:") { viewer?.edit.undo() } }
+                .keyboardShortcut("z", modifiers: .command)
+                .disabled(!(viewer?.edit.canUndo ?? false) && !Self.textFieldFocused)
+            Button(redoTitle) { if !Self.sendToTextField("redo:") { viewer?.edit.redo() } }
+                .keyboardShortcut("z", modifiers: [.command, .shift])
+                .disabled(!(viewer?.edit.canRedo ?? false) && !Self.textFieldFocused)
+        }
+        // Loupe documents are read-only, so the File menu's save items are about content edits:
+        // ⌘S writes them to the file chosen the first time; ⇧⌘S always asks for a new file and opens it.
+        CommandGroup(replacing: .saveItem) {
+            Button("Save Edits") { viewer?.saveEditsInPlace() }.keyboardShortcut("s", modifiers: .command)
+                .disabled(!(viewer?.edit.hasOps ?? false) || (viewer?.edit.busy ?? true))
+            Button("Save Edits As…") { viewer?.saveEdits() }.keyboardShortcut("s", modifiers: [.command, .shift])
+                .disabled(!(viewer?.edit.hasOps ?? false))
+        }
         CommandGroup(after: .saveItem) {
+            Button(viewer?.edit.inline == true ? "Stop Editing Content" : "Edit Content") { if let v = viewer { v.setInlineEdit(!v.edit.inline) } }
+                .keyboardShortcut("e", modifiers: [.command, .option])
             Button("Arrange Pages") { viewer?.toggleArranging() }.keyboardShortcut("a", modifiers: [.command, .option])
             Button("Save Box Edits as Copy") { viewer?.saveCopy() }.keyboardShortcut("s", modifiers: [.command, .option])
             Button("Export Preflight Report") { viewer?.exportReports() }.keyboardShortcut("e", modifiers: [.command, .shift])

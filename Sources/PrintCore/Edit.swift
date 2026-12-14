@@ -83,9 +83,43 @@ public enum EditOp: Codable, Equatable, Hashable, Sendable {
     case replaceText(find: String, replace: String, page: Int?, keepInPlace: Bool)
     case swapColour(from: ColourSpec, to: ColourSpec, page: Int?, tolerance: Double)
     case convertToCMYK(page: Int?, keepSpots: Bool, neutralToK: Bool, images: Bool)
+    /// Inline editing: move one object by dx, dy points (page space, y up).
+    case moveObject(page: Int, index: Int, dx: Double, dy: Double, label: String)
+    /// Inline editing: replace the whole text of one text object.
+    case setText(page: Int, index: Int, text: String, label: String)
+    /// Inline editing: resize one object by sx, sy about the page-space point (ax, ay) (a transform; text is scaled).
+    case scaleObject(page: Int, index: Int, sx: Double, sy: Double, ax: Double, ay: Double, label: String)
 
+    /// Phase: 0 = edits of single objects (they refer to objects by their position in the ORIGINAL page),
+    /// then whole-document text, swap and convert.
     public var order: Int {
-        switch self { case .recolourObject: 0; case .replaceText: 1; case .swapColour: 2; case .convertToCMYK: 3 }
+        switch self { case .recolourObject, .moveObject, .setText, .scaleObject: 0; case .replaceText: 1; case .swapColour: 2; case .convertToCMYK: 3 }
+    }
+
+    /// (page, index) for single-object edits.
+    public var target: (page: Int, index: Int)? {
+        switch self {
+        case .recolourObject(let p, let i, _, _, _), .moveObject(let p, let i, _, _, _), .setText(let p, let i, _, _): return (p, i)
+        case .scaleObject(let p, let i, _, _, _, _, _): return (p, i)
+        default: return nil
+        }
+    }
+
+    /// The order a session is applied in. Single-object edits come first, highest object index first on each page,
+    /// so an edit that adds runs (a text edit that needs a fallback font) never shifts an index a later edit uses;
+    /// on the same object, move and recolour run before a text edit. Everything else keeps the order it was added in.
+    public static func applicationOrder(_ ops: [EditOp]) -> [EditOp] {
+        func phase(_ o: EditOp) -> Int { if case .setText = o { return 1 }; return 0 }
+        return ops.enumerated().sorted { x, y in
+            let a = x.element, b = y.element
+            if a.order != b.order { return a.order < b.order }
+            if let ta = a.target, let tb = b.target {
+                if ta.page != tb.page { return ta.page < tb.page }
+                if ta.index != tb.index { return ta.index > tb.index }
+                if phase(a) != phase(b) { return phase(a) < phase(b) }
+            }
+            return x.offset < y.offset
+        }.map(\.element)
     }
 
     public var summary: String {
@@ -95,6 +129,9 @@ public enum EditOp: Codable, Equatable, Hashable, Sendable {
         case .replaceText(let f, let r, let p, _): return "Replace “\(f)” with “\(r)” (\(scope(p)))"
         case .swapColour(let f, let t, let p, _): return "Swap \(f.label) → \(t.label) (\(scope(p)))"
         case .convertToCMYK(let p, let ks, _, let im): return "Convert to CMYK (\(scope(p))\(ks ? ", spots kept" : ", spots too")\(im ? "" : ", images left alone"))"
+        case .moveObject(let p, _, let dx, let dy, let label): return "Move \(label) on page \(p + 1) \(PageObjects.moveWords(dx: dx, dy: dy))"
+        case .setText(let p, _, let t, let label): return "Change \(label) on page \(p + 1) to “\(t.prefix(40))”"
+        case .scaleObject(let p, _, let sx, let sy, _, _, let label): return "Resize \(label) on page \(p + 1) to \(PageObjects.scaleWords(sx: sx, sy: sy))"
         }
     }
 }
@@ -207,7 +244,7 @@ public enum EditSession {
         guard let d = ppv_open(original.path, &err, Int32(err.count)) else { throw PPVError("Cannot open \(original.lastPathComponent): \(String(cString: err))") }
         defer { ppv_close(d) }
         var outcomes: [EditOutcome] = []
-        let sorted = ops.enumerated().sorted { ($0.element.order, $0.offset) < ($1.element.order, $1.offset) }.map(\.element)
+        let sorted = EditOp.applicationOrder(ops)
         for op in sorted {
             outcomes.append(try run(op, on: d, fonts: fonts))
         }
@@ -243,9 +280,34 @@ public enum EditSession {
             var o = EditOutcome(op: op, changed: Int(changed), message: changed == 0 ? "Everything was already CMYK\(keepSpots ? " or spot" : "")." : "Converted \(changed) colour use\(changed == 1 ? "" : "s")\(imgs > 0 ? ", including \(imgs) image\(imgs == 1 ? "" : "s")," : "") to CMYK.")
             if imgs > 0 { o.warnings.append("Converted images are stored losslessly (Flate), so the file may grow.") }
             return o
+        case .moveObject(let page, let index, let dx, let dy, let label):
+            if ppv_move_object(d, Int32(page), Int32(index), Float(dx), Float(dy), &err, Int32(err.count)) != 0 { throw PPVError("Move \(label): \(String(cString: err))") }
+            return EditOutcome(op: op, changed: 1, message: "Moved \(label) \(PageObjects.moveWords(dx: dx, dy: dy)).")
+        case .scaleObject(let page, let index, let sx, let sy, let ax, let ay, let label):
+            let m = PageObjects.scaleMatrix(sx: sx, sy: sy, ax: ax, ay: ay)
+            if ppv_transform_object(d, Int32(page), Int32(index), Float(m[0]), Float(m[1]), Float(m[2]), Float(m[3]), Float(m[4]), Float(m[5]), &err, Int32(err.count)) != 0 {
+                throw PPVError("Resize \(label): \(String(cString: err))")
+            }
+            return EditOutcome(op: op, changed: 1, message: "Resized \(label) to \(PageObjects.scaleWords(sx: sx, sy: sy)).")
+        case .setText(let page, let index, let text, let label):
+            guard !text.isEmpty else { throw PPVError("Change \(label): the new text is empty") }
+            return try textEdit(op, keep: false, find: label, fonts: fonts) { fb, apply in
+                try setObjectText(d, page: page, index: index, text: text, fallbacks: fb, apply: apply)
+            }
         case .replaceText(let find, let repl, let page, let keep):
+            return try textEdit(op, keep: keep, find: find, fonts: fonts) { fb, apply in
+                try textReplace(d, page: page, find: find, repl: repl, fallbacks: fb, keep: keep, apply: apply)
+            }
+        }
+    }
+
+    /// Shared by find/replace and inline text edits: a report pass finds missing glyphs, installed fonts are chosen
+    /// for them, then the apply pass writes the text.
+    static func textEdit(_ op: EditOp, keep: Bool, find: String, fonts: (String, String, Int, Bool, String) -> FontChoice?,
+                         _ pass: (String, Bool) throws -> TextReport) throws -> EditOutcome {
+        do {
             // 1. report: which fonts lack which glyphs
-            let report = try textReplace(d, page: page, find: find, repl: repl, fallbacks: "", keep: keep, apply: false)
+            let report = try pass("", false)
             var table = "", added: [String] = [], warnings: [String] = []
             for need in report.needFallback {
                 if let c = fonts(need.font, need.family, need.weight, need.italic, need.chars) {
@@ -256,7 +318,7 @@ public enum EditSession {
                 }
             }
             // 2. apply
-            let r = try textReplace(d, page: page, find: find, repl: repl, fallbacks: table, keep: keep, apply: true)
+            let r = try pass(table, true)
             for m in r.matches { if let p = m.problem { warnings.append("Page \(m.page): \(p)") } }
             let wider = r.matches.filter { $0.widthChangeMM > 0.05 && $0.problem == nil }
             if keep, let w = wider.map(\.widthChangeMM).max() {
@@ -266,10 +328,26 @@ public enum EditSession {
                 warnings.append("Found \(r.foundInPageText) in the page text but could change \(r.replaced): the rest are split across separate text runs or in forms.")
             }
             if !added.isEmpty { warnings.append("Glyphs added from an installed font may look slightly different from the original subset.") }
-            var o = EditOutcome(op: op, changed: r.replaced, message: r.replaced == 0 ? "“\(find)” not changed." : "Replaced \(r.replaced) occurrence\(r.replaced == 1 ? "" : "s") of “\(find)”.")
+            var o: EditOutcome
+            if case .setText(_, _, let t, let label) = op {
+                o = EditOutcome(op: op, changed: r.replaced, message: r.replaced == 0 ? "\(label.prefix(1).uppercased() + label.dropFirst()) not changed." : "Changed \(label) to “\(t)”.")
+                warnings.removeAll { $0.hasPrefix("Found ") }
+            } else {
+                o = EditOutcome(op: op, changed: r.replaced, message: r.replaced == 0 ? "“\(find)” not changed." : "Replaced \(r.replaced) occurrence\(r.replaced == 1 ? "" : "s") of “\(find)”.")
+            }
             o.warnings = warnings; o.fontsAdded = added
             return o
         }
+    }
+
+    static func setObjectText(_ d: OpaquePointer, page: Int, index: Int, text: String, fallbacks: String, apply: Bool) throws -> TextReport {
+        var err = [CChar](repeating: 0, count: 1024)
+        guard let js = ppv_text_set_object(d, Int32(page), Int32(index), text, fallbacks, apply ? 1 : 0, &err, Int32(err.count)) else {
+            throw PPVError("Edit text: \(String(cString: err))")
+        }
+        defer { ppv_free(js) }
+        do { return try JSONDecoder().decode(TextReport.self, from: Data(bytes: js, count: strlen(js))) }
+        catch { throw PPVError("Edit text: unreadable report (\(error))") }
     }
 
     struct TextReport: Decodable {
@@ -306,7 +384,18 @@ public struct PageObject: Decodable, Sendable, Identifiable, Equatable {
     public var fill: String
     public var stroke: String
     public var text: String?
+    public var mov: Int?
     public var id: Int { i }
+    /// Paths, text runs, images and forms can be moved; shadings and clipping paths can't.
+    public var movable: Bool { (mov ?? 0) != 0 }
+    public var canEditText: Bool { kind == "text" && !(text ?? "").isEmpty }
+    public init(i: Int, kind: String, bbox: [Double], fill: String, stroke: String, text: String? = nil, mov: Int? = nil) {
+        self.i = i; self.kind = kind; self.bbox = bbox; self.fill = fill; self.stroke = stroke; self.text = text; self.mov = mov
+    }
+    /// The same object moved by dx, dy points.
+    public func offset(dx: Double, dy: Double) -> PageObject {
+        var o = self; o.bbox = [bbox[0] + dx, bbox[1] + dy, bbox[2] + dx, bbox[3] + dy]; return o
+    }
     public var rect: CGRect { CGRect(x: bbox[0], y: bbox[1], width: bbox[2] - bbox[0], height: bbox[3] - bbox[1]) }
     public var canRecolour: Bool { ["fill", "stroke", "fillstroke", "text"].contains(kind) }
     public var hasFill: Bool { kind != "stroke" }
@@ -336,6 +425,80 @@ public enum PageObjects {
     public static func pick(_ objects: [PageObject], at p: CGPoint) -> PageObject? {
         let hits = objects.filter { $0.rect.insetBy(dx: -1.5, dy: -1.5).contains(p) }
         return hits.last(where: { $0.canRecolour }) ?? hits.last
+    }
+    /// Inline edit mode: the topmost object under the point (images and forms included), preferring ones that can move.
+    public static func pickTopmost(_ objects: [PageObject], at p: CGPoint) -> PageObject? {
+        let hits = objects.filter { $0.rect.insetBy(dx: -1.5, dy: -1.5).contains(p) }
+        return hits.last(where: { $0.movable }) ?? hits.last
+    }
+    /// The same object scaled by sx, sy about (ax, ay).
+    public static func scaled(_ o: PageObject, sx: Double, sy: Double, ax: Double, ay: Double) -> PageObject {
+        var r = o
+        let x0 = ax + (o.bbox[0] - ax) * sx, x1 = ax + (o.bbox[2] - ax) * sx
+        let y0 = ay + (o.bbox[1] - ay) * sy, y1 = ay + (o.bbox[3] - ay) * sy
+        r.bbox = [min(x0, x1), min(y0, y1), max(x0, x1), max(y0, y1)]
+        return r
+    }
+    /// Page-space matrix [a b c d e f] that scales by sx, sy about (ax, ay).
+    public static func scaleMatrix(sx: Double, sy: Double, ax: Double, ay: Double) -> [Double] {
+        [sx, 0, 0, sy, ax * (1 - sx), ay * (1 - sy)]
+    }
+    /// "120 %" or "120 % × 80 %".
+    public static func scaleWords(sx: Double, sy: Double) -> String {
+        let a = Int((sx * 100).rounded()), b = Int((sy * 100).rounded())
+        return a == b ? "\(a) %" : "\(a) % × \(b) %"
+    }
+
+    /// The eight resize handles of a selection box, named by the edge(s) they move.
+    public enum Handle: String, CaseIterable, Sendable {
+        case bottomLeft, bottom, bottomRight, right, topRight, top, topLeft, left
+        /// -1 = left/bottom edge moves, +1 = right/top edge moves, 0 = that axis doesn't change.
+        public var hx: Int { switch self { case .bottomLeft, .left, .topLeft: -1; case .bottom, .top: 0; default: 1 } }
+        public var hy: Int { switch self { case .bottomLeft, .bottom, .bottomRight: -1; case .left, .right: 0; default: 1 } }
+        /// The handle's point on a rectangle (PDF space, y up).
+        public func point(in r: CGRect) -> CGPoint {
+            CGPoint(x: hx < 0 ? r.minX : hx > 0 ? r.maxX : r.midX, y: hy < 0 ? r.minY : hy > 0 ? r.maxY : r.midY)
+        }
+    }
+
+    /// Resize maths for dragging `handle` of the box `r` by (dx, dy) points (y up). The opposite edge or corner stays put
+    /// (it is the anchor). Corner handles keep the proportions when `proportional` (Shift); side handles change one axis.
+    /// Never flips or collapses: each factor is at least `minSize` points of the box.
+    public static func resize(_ r: CGRect, handle h: Handle, dx: Double, dy: Double, proportional: Bool, minSize: Double = 2) -> (sx: Double, sy: Double, ax: Double, ay: Double) {
+        let w = max(r.width, 0.001), hgt = max(r.height, 0.001)
+        let ax = h.hx < 0 ? r.maxX : h.hx > 0 ? r.minX : r.midX
+        let ay = h.hy < 0 ? r.maxY : h.hy > 0 ? r.minY : r.midY
+        var sx = h.hx == 0 ? 1 : (w + Double(h.hx) * dx) / w
+        var sy = h.hy == 0 ? 1 : (hgt + Double(h.hy) * dy) / hgt
+        sx = max(sx, minSize / w); sy = max(sy, minSize / hgt)
+        if proportional && h.hx != 0 && h.hy != 0 {
+            let k = max(sx, sy); sx = k; sy = k
+        }
+        return (sx, sy, ax, ay)
+    }
+
+    /// Marquee selection: objects whose box touches the rectangle, leaving out ones that contain the whole marquee
+    /// (page backgrounds and big panels the drag started inside) and ones that can't be moved.
+    public static func pick(_ objects: [PageObject], in marquee: CGRect) -> [PageObject] {
+        guard marquee.width > 0.5 || marquee.height > 0.5 else { return [] }
+        return objects.filter { o in
+            o.movable && o.rect.intersects(marquee) && !(o.rect.contains(marquee) && o.rect.width * o.rect.height > marquee.width * marquee.height * 4)
+        }
+    }
+
+    /// The box around several objects.
+    public static func union(_ objects: [PageObject]) -> CGRect? {
+        guard var r = objects.first?.rect else { return nil }
+        for o in objects.dropFirst() { r = r.union(o.rect) }
+        return r
+    }
+
+    /// "12.0 mm right, 3.5 mm down" for a move of dx, dy points (PDF y points up).
+    public static func moveWords(dx: Double, dy: Double) -> String {
+        var parts: [String] = []
+        if abs(dx) >= 0.05 { parts.append(String(format: "%.1f mm %@", abs(dx) * 25.4 / 72, dx > 0 ? "right" : "left")) }
+        if abs(dy) >= 0.05 { parts.append(String(format: "%.1f mm %@", abs(dy) * 25.4 / 72, dy > 0 ? "up" : "down")) }
+        return parts.isEmpty ? "0 mm" : parts.joined(separator: ", ")
     }
 }
 

@@ -60,6 +60,30 @@ final class LaunchOptions {
     var editRecolourAdd = false
     var editPreview = false
     var editSave: String?
+    // inline edit automation (mm, x right / y down; applied in this order after --edit-pick selects an object)
+    var editMoveMM: CGPoint?          // --edit-move dx,dy   commit a move of the selection
+    var editSetText: String?          // --edit-text TEXT    change the selected text object
+    var editUndo = 0                  // --edit-undo N
+    var editRedo = 0                  // --edit-redo N
+    var editDragMM: CGPoint?          // --edit-drag dx,dy   show a drag in progress (not committed)
+    var editTextOpen: String?         // --edit-text-open [TEXT]  open the in-place text editor (optionally with typed text)
+    var editPopover: String?          // --edit-popover fill|stroke
+    var editTool: String?             // --edit-tool swap|convert|replace|list
+    var boxesOn: Bool?                // --boxes on|off
+    var measurementsOn: Bool?         // --measurements on|off
+    var inspectorOn: Bool?            // --inspector on|off
+    /// Normally automation never changes the remembered settings; this lets a scripted run set them on purpose.
+    var persistLaunchOptions = false
+    var inspectorScroll: String?        // --inspector-scroll=bottom (callas: end of the profile list) | end (very bottom); screenshots only
+    var callasActivate = false          // --callas-activate  run the selected profile the way a double-click / Return does
+    var editPickAddMM: [CGPoint] = []   // --edit-pick-add x,y  (repeatable) Shift-click more objects
+    var editMarqueeMM: CGRect?          // --edit-marquee x0,y0,x1,y1  select with a marquee
+    var editMarqueeShow = false         // --edit-marquee-show  leave the marquee drawn instead of selecting (screenshots)
+    var editResize: (handle: String, d: CGPoint)?      // --edit-resize HANDLE:dx,dy  commit a resize (mm)
+    var editResizeDrag: (handle: String, d: CGPoint)?  // --edit-resize-drag HANDLE:dx,dy  show a resize in progress
+    var editClosePrompt = false         // --edit-close-prompt  show the unsaved-edits close sheet (screenshots)
+    var callasGrouping: String?         // --callas-grouping=type|folder|mine  (screenshots)
+    var callasFilter: String?           // --callas-filter=TEXT  (screenshots)
     var automation: Bool { snapshot != nil || snapshotSheet != nil || exportDir != nil || saveCopyPath != nil || showAbout || showSettings || askDefaultPDF || callasRun || callasTestLicense || snapshotAll != nil || arrangeSave != nil || editSave != nil || editPreview }
 
     init(_ rawArgv: [String]) {
@@ -133,6 +157,32 @@ final class LaunchOptions {
             case "--edit-recolour-add": editRecolourAdd = true
             case "--edit-preview": editPreview = true
             case "--edit-save": editSave = next()
+            case "--inline-edit": editTab = true
+            case "--edit-move": if let v = next() { let p = v.split(separator: ",").compactMap { Double($0) }; if p.count == 2 { editMoveMM = CGPoint(x: p[0], y: p[1]) } }
+            case "--edit-drag": if let v = next() { let p = v.split(separator: ",").compactMap { Double($0) }; if p.count == 2 { editDragMM = CGPoint(x: p[0], y: p[1]) } }
+            case "--edit-text": editSetText = next()
+            case "--edit-text-open": editTextOpen = next() ?? ""
+            case "--edit-undo": editUndo = next().flatMap(Int.init) ?? 1
+            case "--edit-redo": editRedo = next().flatMap(Int.init) ?? 1
+            case "--edit-popover": editPopover = next()
+            case "--edit-tool": editTool = next()
+            case "--boxes": boxesOn = next().map { $0 == "on" }
+            case "--measurements": measurementsOn = next().map { $0 == "on" }
+            case "--inspector": inspectorOn = next().map { $0 == "on" }
+            case "--persist-launch-options": persistLaunchOptions = true
+            case "--inspector-scroll": inspectorScroll = next()
+            case "--callas-activate": callasActivate = true
+            case "--edit-close-prompt": editClosePrompt = true
+            case "--edit-pick-add": if let v = next() { let p = v.split(separator: ",").compactMap { Double($0) }; if p.count == 2 { editPickAddMM.append(CGPoint(x: p[0], y: p[1])) } }
+            case "--edit-marquee": if let v = next() { let p = v.split(separator: ",").compactMap { Double($0) }; if p.count == 4 { editMarqueeMM = CGRect(x: min(p[0], p[2]), y: min(p[1], p[3]), width: abs(p[2] - p[0]), height: abs(p[3] - p[1])) } }
+            case "--edit-marquee-show": editMarqueeShow = true
+            case "--edit-resize", "--edit-resize-drag":
+                if let v = next(), let c = v.firstIndex(of: ":") {
+                    let p = v[v.index(after: c)...].split(separator: ",").compactMap { Double($0) }
+                    if p.count == 2 { let r = (String(v[..<c]), CGPoint(x: p[0], y: p[1])); if a == "--edit-resize" { editResize = r } else { editResizeDrag = r } }
+                }
+            case "--callas-grouping": callasGrouping = next()
+            case "--callas-filter": callasFilter = next()
             default:
                 if !a.hasPrefix("-") && a.lowercased().hasSuffix(".pdf") && openPath == nil { openPath = a }
                 else if a.hasPrefix("-Apple") || a.hasPrefix("-NS") { i += 1 } // user-defaults args

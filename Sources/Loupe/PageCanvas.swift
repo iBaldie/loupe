@@ -28,24 +28,26 @@ struct CanvasView: NSViewRepresentable {
         NotificationCenter.default.addObserver(canvas, selector: #selector(PageCanvasView.magnificationChanged), name: NSScrollView.didEndLiveMagnifyNotification, object: sv)
         NotificationCenter.default.addObserver(canvas, selector: #selector(PageCanvasView.scrolled), name: NSView.boundsDidChangeNotification, object: sv.contentView)
         sv.contentView.postsBoundsChangedNotifications = true
-        DispatchQueue.main.async { canvas.relayout(); canvas.handle(.fitPage) }
+        DispatchQueue.main.async { canvas.relayout(); canvas.handle(model.initialZoom) }
         return sv
     }
 
     func updateNSView(_ sv: NSScrollView, context: Context) {
         guard let c = context.coordinator.canvas else { return }
         // touch observed properties so SwiftUI re-invokes us when they change
-        let sig = "\(model.displayMode.rawValue)|\(model.outputPreview)|\(model.plateEnabled)|\(model.tacOverlay)|\(model.settings.tacLimit)|\(model.showBoxes)|\(model.showBoxMeasurements)|\(model.visibleBoxes.count)|\(model.overrides.count)|\(model.editCount)|\(model.editBoxes)|\(model.dragBox.rawValue)|\(model.currentPage)|\(model.pageCount)|\(model.simulatedHover.map { "\($0.page)" } ?? "")|\(String(describing: model.overrides))|\(model.showCallasHits)|\(model.callasReport?.allHits.count ?? 0)|\(model.callasFocus ?? "")|\(model.edit.picking)|\(model.edit.selected.map { "\($0.page):\($0.object.i)" } ?? "")|\(model.edit.objects.count)"
+        let sig = "\(model.displayMode.rawValue)|\(model.outputPreview)|\(model.plateEnabled)|\(model.tacOverlay)|\(model.settings.tacLimit)|\(model.showBoxes)|\(model.showBoxMeasurements)|\(model.visibleBoxes.count)|\(model.overrides.count)|\(model.editCount)|\(model.editBoxes)|\(model.dragBox.rawValue)|\(model.currentPage)|\(model.pageCount)|\(model.simulatedHover.map { "\($0.page)" } ?? "")|\(String(describing: model.overrides))|\(model.showCallasHits)|\(model.callasReport?.allHits.count ?? 0)|\(model.callasFocus ?? "")|\(model.edit.inline)|\(model.edit.selected.map { "\($0.page):\($0.object.i):\($0.object.rect)" } ?? "")|\(model.edit.objects.count)|\(model.edit.liveObjects.count)|\(model.edit.livePDF.map { ObjectIdentifier($0).hashValue } ?? 0)|\(model.edit.dragging.map { "\($0.index):\($0.dx):\($0.dy)" } ?? "")|\(model.edit.textEditing.map { "\($0.object.i)" } ?? "")|\(model.edit.extra.map { "\($0.i):\($0.rect)" })|\(model.edit.resizing.map { "\($0.sx):\($0.sy)" } ?? "")|\(model.edit.marquee.map { "\($0.rect)" } ?? "")"
         if sig != c.lastSignature {
             let layoutChanged = c.lastLayoutSig != "\(model.displayMode.rawValue)|\(model.pageCount)|\(model.displayMode == .single ? model.currentPage : -1)"
             c.lastSignature = sig
             if layoutChanged {
                 let wasEmpty = c.pageRects.isEmpty
                 c.relayout()
-                if wasEmpty && !c.pageRects.isEmpty { DispatchQueue.main.async { c.handle(.fitPage) } }
+                if wasEmpty && !c.pageRects.isEmpty { DispatchQueue.main.async { c.handle(model.initialZoom) } }
             }
             c.needsDisplay = true
             c.updateReadoutFromSimulation()
+            c.syncTextEditor()
+            DispatchQueue.main.async { c.publishSelectionFrame() }
         }
     }
 
@@ -63,7 +65,7 @@ final class CenteringClipView: NSClipView {
     }
 }
 
-final class PageCanvasView: NSView {
+final class PageCanvasView: NSView, NSTextFieldDelegate {
     let model: ViewerModel
     weak var scrollView: NSScrollView?
     var lastSignature = ""
@@ -73,6 +75,11 @@ final class PageCanvasView: NSView {
     private var crosshair: (page: Int, pt: CGPoint)?
     private var drag: DragState?
     private var suppressScrollSync = false
+    private var objDrag: (page: Int, object: PageObject, start: CGPoint)?
+    private var ghosts: [String: CGImage] = [:]
+    private var resizeDrag: (page: Int, handle: PageObjects.Handle, box: CGRect, start: CGPoint)?
+    private var marqueeDrag: (page: Int, start: CGPoint, adding: Bool, base: [PageObject])?
+    private var textField: NSTextField?
 
     nonisolated(unsafe) static var firstDrawLogged = false
     static let margin: CGFloat = 28
@@ -146,6 +153,7 @@ final class PageCanvasView: NSView {
         case .scrollToPage(let p):
             if model.displayMode == .single { relayout() }
             scrollTo(page: p)
+        case .focus: window?.makeFirstResponder(self)
         }
     }
 
@@ -189,9 +197,11 @@ final class PageCanvasView: NSView {
     @objc func magnificationChanged() {
         model.magnification = mag
         needsDisplay = true
+        publishSelectionFrame()
     }
 
     @objc func scrolled() {
+        publishSelectionFrame()
         guard !suppressScrollSync, !LaunchOptions.shared.automation, model.displayMode != .single, let sv = scrollView else { return }
         let b = sv.contentView.bounds
         // the page with the largest visible area wins; ties go to the lower page number
@@ -241,7 +251,8 @@ final class PageCanvasView: NSView {
             ctx.restoreGState()
 
             var drewComposite = false
-            if model.outputPreview, let cache = model.cache {
+            let live = model.edit.livePDF
+            if model.outputPreview, live == nil, let cache = model.cache {
                 let img = cache.composite(page: i, dpi: dpiWanted, enabled: model.isEnabled, tac: tac)
                     ?? cache.fallbackComposite(page: i, enabled: model.isEnabled, tac: tac)
                 if let img {
@@ -253,7 +264,7 @@ final class PageCanvasView: NSView {
                     drewComposite = true
                 }
             }
-            if !drewComposite, let page = model.pdf.page(at: i) {
+            if !drewComposite, let page = live?.page(at: i) ?? model.pdf.page(at: i) {
                 ctx.saveGState()
                 ctx.clip(to: r)
                 ctx.translateBy(x: r.minX, y: r.maxY); ctx.scaleBy(x: 1, y: -1)
@@ -262,7 +273,7 @@ final class PageCanvasView: NSView {
             }
             if model.showBoxes { drawBoxes(ctx, page: i) }
             if model.showCallasHits { drawCallasHits(ctx, page: i) }
-            if model.edit.picking { drawPick(ctx, page: i) }
+            if model.edit.inline { drawPick(ctx, page: i) }
         }
         if let c = crosshair, let r = pageRects[c.page] { drawCrosshair(ctx, CGPoint(x: r.minX + c.pt.x, y: r.minY + c.pt.y)) }
     }
@@ -345,18 +356,140 @@ final class PageCanvasView: NSView {
     private func drawPick(_ ctx: CGContext, page i: Int) {
         if model.edit.objects[i] == nil { let u = model.url; DispatchQueue.main.async { [weak self] in self?.model.edit.loadObjects(url: u, page: i) } }
         let t = userToView(i)
-        func outline(_ o: PageObject, _ color: NSColor, _ fill: Double, _ w: CGFloat) {
-            var r = o.rect
-            if r.width < 3 { r = r.insetBy(dx: -1.5, dy: 0) }
-            if r.height < 3 { r = r.insetBy(dx: 0, dy: -1.5) }
-            let vr = r.applying(t)
+        let em = model.edit
+        func viewRect(_ o: PageObject) -> CGRect { viewRectOf(o.rect, t) }
+        func outline(_ r: CGRect, _ color: NSColor, _ fill: Double, _ w: CGFloat, dashed: Bool = false) {
             ctx.saveGState()
-            ctx.setFillColor(color.withAlphaComponent(fill).cgColor); ctx.fill(vr)
-            ctx.setStrokeColor(color.cgColor); ctx.setLineWidth(w / mag); ctx.stroke(vr)
+            ctx.setFillColor(color.withAlphaComponent(fill).cgColor); ctx.fill(r)
+            ctx.setStrokeColor(color.cgColor); ctx.setLineWidth(w / mag)
+            if dashed { ctx.setLineDash(phase: 0, lengths: [4 / mag, 3 / mag]) }
+            ctx.stroke(r)
             ctx.restoreGState()
         }
-        if let h = hoverObject, h.page == i, h.object.i != model.edit.selected?.object.i { outline(h.object, .systemTeal, 0.10, 1.2) }
-        if let s = model.edit.selected, s.page == i { outline(s.object, .systemBlue, 0.18, 2.2) }
+        let selectedIDs = Set(em.selection.map(\.i))
+        if let h = hoverObject, h.page == i, !selectedIDs.contains(h.object.i), em.dragging == nil, em.resizing == nil, em.marquee == nil {
+            outline(viewRect(h.object), .systemTeal, 0.06, 1.2, dashed: true)
+        }
+        // marquee being dragged: the box, and what it would select
+        if let mq = em.marquee, mq.page == i {
+            for o in PageObjects.pick(em.currentObjects(page: i) ?? [], in: mq.rect) { outline(viewRect(o), .systemBlue, 0.10, 1.0) }
+            let r = mq.rect.applying(t)
+            ctx.saveGState()
+            ctx.setFillColor(NSColor.systemBlue.withAlphaComponent(0.08).cgColor); ctx.fill(r)
+            ctx.setStrokeColor(NSColor.systemBlue.cgColor); ctx.setLineWidth(1 / mag); ctx.setLineDash(phase: 0, lengths: [5 / mag, 3 / mag]); ctx.stroke(r)
+            ctx.restoreGState()
+            return
+        }
+        guard let s = em.selected, s.page == i else { return }
+        let sel = em.selection
+        if em.textEditing?.object.i == s.object.i { return }
+        let d = em.dragging.flatMap { $0.page == i ? $0 : nil }
+        let rz = em.resizing.flatMap { $0.page == i ? $0 : nil }
+        if d != nil || rz != nil {
+            // mid-drag / mid-resize: dim each object where it was, draw a ghost of it where it is going
+            for o in sel where o.movable {
+                let from = viewRect(o)
+                let target: PageObject
+                if let d { target = o.offset(dx: d.dx, dy: d.dy) } else if let rz { target = PageObjects.scaled(o, sx: rz.sx, sy: rz.sy, ax: rz.ax, ay: rz.ay) } else { target = o }
+                let to = viewRect(target)
+                ctx.saveGState()
+                ctx.setFillColor(NSColor.white.withAlphaComponent(0.55).cgColor); ctx.fill(from.insetBy(dx: -1 / mag, dy: -1 / mag))
+                ctx.setStrokeColor(NSColor.systemBlue.withAlphaComponent(0.5).cgColor); ctx.setLineWidth(1 / mag); ctx.setLineDash(phase: 0, lengths: [3 / mag, 3 / mag]); ctx.stroke(from)
+                ctx.restoreGState()
+                if let g = ghostImage(page: i, object: o, viewRect: from) {
+                    ctx.saveGState()
+                    ctx.setAlpha(0.9)
+                    ctx.setBlendMode(.multiply)   // the snapshot's paper-white background disappears; the object shows
+                    ctx.translateBy(x: to.minX, y: to.maxY); ctx.scaleBy(x: 1, y: -1)
+                    ctx.draw(g, in: CGRect(origin: .zero, size: to.size))
+                    ctx.restoreGState()
+                }
+                outline(to, .systemBlue, 0.0, sel.count > 1 ? 1.0 : 1.6)
+            }
+            if let box = em.selectionBox(page: i) {
+                let vb = box.applying(t)
+                if sel.count > 1 { outline(vb, .systemBlue, 0, 1.2, dashed: true) }
+                drawHandles(ctx, vb, NSColor.systemBlue.cgColor)
+                if let rz { drawSizeLabel(ctx, vb, box: box, sx: rz.sx, sy: rz.sy) }
+            }
+            return
+        }
+        for o in sel { outline(viewRect(o), .systemBlue, 0.07, sel.count > 1 ? 1.2 : 1.6) }
+        if let box = em.selectionBox(page: i) {
+            let vb = sel.count > 1 ? box.applying(t) : viewRect(s.object)
+            if sel.count > 1 { outline(vb, .systemBlue, 0, 1.2, dashed: true) }
+            if sel.contains(where: \.movable) { drawHandles(ctx, vb, NSColor.systemBlue.cgColor) }
+        }
+    }
+
+    private func viewRectOf(_ rect: CGRect, _ t: CGAffineTransform) -> CGRect {
+        var r = rect
+        if r.width < 3 { r = r.insetBy(dx: -1.5, dy: 0) }
+        if r.height < 3 { r = r.insetBy(dx: 0, dy: -1.5) }
+        return r.applying(t)
+    }
+
+    /// "62.3 × 40.1 mm · 120 %" next to a box being resized.
+    private func drawSizeLabel(_ ctx: CGContext, _ vb: CGRect, box: CGRect, sx: Double, sy: Double) {
+        let text = String(format: "%.1f × %.1f mm · %@", box.width * ptToMM, box.height * ptToMM, PageObjects.scaleWords(sx: sx, sy: sy))
+        let attrs: [NSAttributedString.Key: Any] = [.font: NSFont.systemFont(ofSize: 11 / mag, weight: .medium), .foregroundColor: NSColor.white]
+        let a = NSAttributedString(string: text, attributes: attrs)
+        let sz = a.size()
+        let pad = 5 / mag
+        let r = CGRect(x: vb.midX - sz.width / 2 - pad, y: vb.maxY + 8 / mag, width: sz.width + pad * 2, height: sz.height + pad)
+        ctx.saveGState()
+        ctx.setFillColor(NSColor.systemBlue.cgColor)
+        ctx.addPath(CGPath(roundedRect: r, cornerWidth: 4 / mag, cornerHeight: 4 / mag, transform: nil)); ctx.fillPath()
+        NSGraphicsContext.saveGraphicsState()
+        NSGraphicsContext.current = NSGraphicsContext(cgContext: ctx, flipped: isFlipped)
+        a.draw(at: CGPoint(x: r.minX + pad, y: r.minY + pad / 2))
+        NSGraphicsContext.restoreGraphicsState()
+        ctx.restoreGState()
+    }
+
+    /// The resize handle (if any) under a view point, on the current selection's box.
+    private func handle(at p: CGPoint, page i: Int) -> PageObjects.Handle? {
+        let em = model.edit
+        guard em.inline, em.textEditing == nil, let s = em.selected, s.page == i, em.selection.contains(where: \.movable),
+              let box = em.isMultiSelection ? em.selectionBox(page: i) : s.object.rect else { return nil }
+        let t = userToView(i)
+        let vb = em.isMultiSelection ? box.applying(t) : viewRectOf(box, t)
+        let tol = 7 / mag
+        let vpts: [(PageObjects.Handle, CGPoint)] = PageObjects.Handle.allCases.map { h in
+            // view space is flipped relative to PDF space: map the handle's PDF corner through the transform
+            (h, h.point(in: box).applying(t))
+        }
+        _ = vb
+        return vpts.first { hypot($0.1.x - p.x, $0.1.y - p.y) <= tol }?.0
+    }
+
+    private func resizeCursor(_ h: PageObjects.Handle) -> NSCursor {
+        switch h {
+        case .left, .right: return .resizeLeftRight
+        case .top, .bottom: return .resizeUpDown
+        default: return .crosshair
+        }
+    }
+
+    /// A picture of one object's area, taken from the page as it is drawn now.
+    private func ghostImage(page i: Int, object o: PageObject, viewRect vr: CGRect) -> CGImage? {
+        let key = "\(i):\(o.i):\(o.rect):\(mag)"
+        if let g = ghosts[key] { return g }
+        guard let page = model.edit.livePDF?.page(at: i) ?? model.pdf.page(at: i), let pr = pageRects[i] else { return nil }
+        let scale = min(4, max(1, mag * (window?.backingScaleFactor ?? 2)))
+        let w = max(1, Int(vr.width * scale)), h = max(1, Int(vr.height * scale))
+        guard w * h < 40_000_000, let c = CGContext(data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(),
+                                                    bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
+        // view (flipped) -> bitmap: bitmap y up, origin at the rect's bottom-left in view terms
+        c.scaleBy(x: scale, y: scale)
+        c.translateBy(x: -vr.minX, y: vr.maxY)
+        c.scaleBy(x: 1, y: -1)
+        c.translateBy(x: pr.minX, y: pr.maxY); c.scaleBy(x: 1, y: -1)
+        page.draw(with: .mediaBox, to: c)
+        guard let img = c.makeImage() else { return nil }
+        if ghosts.count > 40 { ghosts.removeAll() }
+        ghosts[key] = img
+        return img
     }
 
     private func drawHandles(_ ctx: CGContext, _ r: CGRect, _ c: CGColor) {
@@ -394,10 +527,14 @@ final class PageCanvasView: NSView {
         if model.simulatedHover != nil || LaunchOptions.shared.automation { return } // automation pins the readout point
         let p = convert(e.locationInWindow, from: nil)
         updateReadout(at: p)
-        if model.edit.picking, let i = page(at: p), let objs = model.edit.objects[i] {
-            let o = PageObjects.pick(objs, at: p.applying(userToView(i).inverted()))
-            if o?.i != hoverObject?.object.i || hoverObject?.page != i { hoverObject = o.map { (i, $0) }; needsDisplay = true }
-            NSCursor.pointingHand.set()
+        if model.edit.inline {
+            if let i = page(at: p), let objs = model.edit.currentObjects(page: i) {
+                let o = PageObjects.pickTopmost(objs, at: p.applying(userToView(i).inverted()))
+                if o?.i != hoverObject?.object.i || hoverObject?.page != i { hoverObject = o.map { (i, $0) }; needsDisplay = true }
+                if let h = handle(at: p, page: i) { resizeCursor(h).set() }
+                else if let o, model.edit.selected?.page == i, model.edit.selection.contains(where: { $0.i == o.i }), o.movable { NSCursor.openHand.set() }
+                else if o != nil { NSCursor.pointingHand.set() } else { NSCursor.arrow.set() }
+            } else if hoverObject != nil { hoverObject = nil; needsDisplay = true }
             return
         }
         if model.editBoxes, let i = page(at: p) ?? nearestPage(p) { cursor(for: edges(at: p, page: i)).set() }
@@ -453,11 +590,44 @@ final class PageCanvasView: NSView {
     override func mouseDown(with e: NSEvent) {
         window?.makeFirstResponder(self)
         let p = convert(e.locationInWindow, from: nil)
-        if model.edit.picking {
+        if model.edit.inline {
+            if model.edit.textEditing != nil { commitTextEdit() }
             guard let i = page(at: p) else { model.edit.selected = nil; needsDisplay = true; return }
             if i != model.currentPage { model.currentPage = i }
             if model.edit.objects[i] == nil { model.edit.loadObjects(url: model.url, page: i); return }
-            model.edit.pick(page: i, at: p.applying(userToView(i).inverted()))
+            let u = p.applying(userToView(i).inverted())
+            let em = model.edit
+            // 1. a resize handle of the selection
+            if let h = handle(at: p, page: i), let box = em.isMultiSelection ? em.selectionBox(page: i) : em.selected?.object.rect {
+                resizeDrag = (i, h, box, u)
+                resizeCursor(h).set()
+                return
+            }
+            let shift = e.modifierFlags.contains(.shift)
+            let objs = em.currentObjects(page: i) ?? []
+            let hit = PageObjects.pickTopmost(objs, at: u)
+            // 2. Shift-click adds or removes an object; Shift-drag on empty page adds a marquee's objects
+            if shift {
+                if hit != nil { em.toggle(page: i, at: u); needsDisplay = true; return }
+                marqueeDrag = (i, u, true, em.selected?.page == i ? em.selection : [])
+                return
+            }
+            let before = em.selected?.object.i
+            // 3. a click inside the selection keeps it (so an object under another one can still be dragged)
+            let inside = em.selection.contains { $0.rect.insetBy(dx: -2, dy: -2).contains(u) } && em.selected?.page == i
+            if inside { em.refreshSelection() }
+            else if hit != nil { em.pick(page: i, at: u) }
+            else {
+                // 4. empty page: start a marquee
+                em.selected = nil
+                marqueeDrag = (i, u, false, [])
+                needsDisplay = true
+                return
+            }
+            if let s = em.selected {
+                if e.clickCount >= 2, !em.isMultiSelection, s.object.canEditText { beginTextEdit(); return }
+                if em.selection.contains(where: \.movable) { objDrag = (i, s.object, u); if before == s.object.i { NSCursor.closedHand.set() } }
+            }
             needsDisplay = true
             return
         }
@@ -470,6 +640,30 @@ final class PageCanvasView: NSView {
     }
 
     override func mouseDragged(with e: NSEvent) {
+        if let rd = resizeDrag {
+            let u = convert(e.locationInWindow, from: nil).applying(userToView(rd.page).inverted())
+            let r = PageObjects.resize(rd.box, handle: rd.handle, dx: u.x - rd.start.x, dy: u.y - rd.start.y, proportional: e.modifierFlags.contains(.shift))
+            model.edit.resizing = (rd.page, r.sx, r.sy, r.ax, r.ay)
+            needsDisplay = true
+            return
+        }
+        if let md = marqueeDrag {
+            let u = convert(e.locationInWindow, from: nil).applying(userToView(md.page).inverted())
+            let r = CGRect(x: min(u.x, md.start.x), y: min(u.y, md.start.y), width: abs(u.x - md.start.x), height: abs(u.y - md.start.y))
+            if r.width * mag > 3 || r.height * mag > 3 { model.edit.marquee = (md.page, r) }
+            needsDisplay = true
+            return
+        }
+        if let od = objDrag {
+            let u = convert(e.locationInWindow, from: nil).applying(userToView(od.page).inverted())
+            var dx = u.x - od.start.x, dy = u.y - od.start.y
+            if e.modifierFlags.contains(.shift) { if abs(dx) > abs(dy) { dy = 0 } else { dx = 0 } } // constrain to one axis
+            if model.edit.dragging == nil && hypot(dx, dy) * mag < 3 { return }                     // ignore tiny jitter on a click
+            NSCursor.closedHand.set()
+            model.edit.dragging = (od.page, od.object.i, dx, dy)
+            needsDisplay = true
+            return
+        }
         guard let d = drag else { return }
         let p = convert(e.locationInWindow, from: nil)
         let u = p.applying(userToView(d.page).inverted())
@@ -492,8 +686,149 @@ final class PageCanvasView: NSView {
     }
 
     override func mouseUp(with e: NSEvent) {
+        if resizeDrag != nil {
+            resizeDrag = nil
+            if let r = model.edit.resizing {
+                model.edit.resizing = nil
+                model.edit.scaleSelection(sx: r.sx, sy: r.sy, ax: r.ax, ay: r.ay)
+            }
+            needsDisplay = true
+            return
+        }
+        if let md = marqueeDrag {
+            marqueeDrag = nil
+            if let mq = model.edit.marquee {
+                model.edit.marquee = nil
+                var picked = PageObjects.pick(model.edit.currentObjects(page: md.page) ?? [], in: mq.rect)
+                if md.adding { picked = md.base + picked.filter { p in !md.base.contains { $0.i == p.i } } }
+                model.edit.select(page: md.page, objects: picked)
+            }
+            needsDisplay = true
+            return
+        }
+        if let od = objDrag {
+            objDrag = nil
+            if let d = model.edit.dragging {
+                model.edit.dragging = nil
+                _ = od
+                if hypot(d.dx, d.dy) > 0.2 { model.edit.moveSelection(dx: d.dx, dy: d.dy) }
+                NSCursor.openHand.set()
+            }
+            needsDisplay = true
+            return
+        }
         if drag != nil { drag = nil; model.boxMessage = "\(model.dragBox.rawValue) edited by dragging (unsaved)." }
     }
 
-    override func magnify(with event: NSEvent) { super.magnify(with: event); model.magnification = mag }
+    override func magnify(with event: NSEvent) { super.magnify(with: event); model.magnification = mag; model.rememberZoom("custom", magnification: mag) }
+
+    // MARK: inline edit: keys, in-place text editor, floating bar anchor
+    override func keyDown(with e: NSEvent) {
+        guard model.edit.inline else { super.keyDown(with: e); return }
+        let big = e.modifierFlags.contains(.shift) ? 10.0 : 1.0
+        switch e.keyCode {
+        case 53: escape()                                                  // Esc
+        case 36, 76: if model.edit.selected?.object.canEditText == true { beginTextEdit() } // Return: edit text
+        case 123: nudge(-big, 0)
+        case 124: nudge(big, 0)
+        case 125: nudge(0, -big)
+        case 126: nudge(0, big)
+        default: super.keyDown(with: e)
+        }
+    }
+    override func cancelOperation(_ sender: Any?) { escape() }
+
+    /// Esc: end text editing, then clear the selection, then leave edit mode.
+    func escape() {
+        if model.edit.textEditing != nil { cancelTextEdit() }
+        else if model.edit.colourPopover != nil { model.edit.colourPopover = nil }
+        else if model.edit.selected != nil { model.edit.selected = nil; needsDisplay = true }
+        else if model.edit.inline { model.setInlineEdit(false) }
+    }
+
+    private func nudge(_ dx: Double, _ dy: Double) {
+        guard model.edit.selection.contains(where: \.movable) else { NSSound.beep(); return }
+        model.edit.moveSelection(dx: dx, dy: dy)
+    }
+
+    func beginTextEdit() {
+        guard let s = model.edit.selected, s.object.canEditText else { return }
+        model.edit.textDraft = model.edit.currentText(page: s.page, object: s.object)
+        model.edit.textEditing = s
+        syncTextEditor()
+    }
+
+    /// Shows, moves or removes the text field that edits a text object where it sits on the page.
+    func syncTextEditor() {
+        guard let te = model.edit.textEditing, pageRects[te.page] != nil else {
+            if let f = textField { textField = nil; f.removeFromSuperview(); window?.makeFirstResponder(self) }
+            return
+        }
+        let vr = te.object.rect.applying(userToView(te.page))
+        let fontSize = max(6, vr.height * 0.78)
+        let f: NSTextField
+        if let tf = textField { f = tf } else {
+            f = NSTextField(string: model.edit.textDraft)
+            f.delegate = self
+            f.isBezeled = false
+            f.isBordered = false
+            f.focusRingType = .none
+            f.backgroundColor = .white
+            f.textColor = .black
+            f.drawsBackground = true
+            f.wantsLayer = true
+            f.layer?.borderColor = NSColor.systemBlue.cgColor
+            f.layer?.cornerRadius = 2
+            f.cell?.isScrollable = true
+            f.setAccessibilityLabel("Edit text")
+            addSubview(f)
+            textField = f
+        }
+        f.font = NSFont.systemFont(ofSize: fontSize)
+        f.layer?.borderWidth = 1.5 / mag
+        // opaque, and a little larger than the text it replaces, so the original line doesn't show through
+        let w = max(vr.width + fontSize * 2, 120 / mag)
+        let h = max(vr.height + 6 / mag, fontSize * 1.4)
+        f.frame = CGRect(x: vr.minX - 4 / mag, y: vr.midY - h / 2, width: w, height: h)
+        if f.stringValue != model.edit.textDraft { f.stringValue = model.edit.textDraft }
+        if window?.firstResponder !== f.currentEditor() {
+            window?.makeFirstResponder(f)
+            f.currentEditor()?.selectAll(nil)
+        }
+        needsDisplay = true
+    }
+
+    func controlTextDidChange(_ n: Notification) { if let f = textField { model.edit.textDraft = f.stringValue } }
+
+    func control(_ control: NSControl, textView: NSTextView, doCommandBy sel: Selector) -> Bool {
+        if sel == #selector(NSResponder.insertNewline(_:)) { commitTextEdit(); return true }
+        if sel == #selector(NSResponder.cancelOperation(_:)) { cancelTextEdit(); return true }
+        return false
+    }
+
+    func commitTextEdit() {
+        guard let te = model.edit.textEditing else { return }
+        let text = textField?.stringValue ?? model.edit.textDraft
+        model.edit.textEditing = nil
+        syncTextEditor()
+        if text.trimmingCharacters(in: .whitespaces).isEmpty { model.edit.error = "Text can't be empty. To remove text, use Find & Replace."; return }
+        model.edit.setText(page: te.page, object: te.object, to: text)
+    }
+
+    func cancelTextEdit() {
+        model.edit.textEditing = nil
+        syncTextEditor()
+    }
+
+    /// Tells the floating colour bar where the selection is, in the canvas view's top-left coordinates.
+    func publishSelectionFrame() {
+        var frame: CGRect? = nil
+        if model.edit.inline, let s = model.edit.selected, let sv = scrollView, pageRects[s.page] != nil,
+           let box = model.edit.selectionBox(page: s.page) {
+            let vr = box.applying(userToView(s.page))
+            let r = sv.convert(vr, from: self)
+            frame = CGRect(x: r.minX, y: sv.isFlipped ? r.minY : sv.bounds.height - r.maxY, width: r.width, height: r.height)
+        }
+        if frame != model.edit.selectionFrame { model.edit.selectionFrame = frame }
+    }
 }

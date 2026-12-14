@@ -4,6 +4,11 @@ import PrintCore
 
 struct InspectorView: View {
     let model: ViewerModel
+    private func scrollIfAsked(_ proxy: ScrollViewProxy) {
+        guard let target = LaunchOptions.shared.inspectorScroll else { return }
+        let id = (target == "bottom" && model.tab == .callas) ? "callas-library-end" : "inspector-bottom"
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) { proxy.scrollTo(id, anchor: .bottom) }
+    }
     var body: some View {
         @Bindable var m = model
         VStack(spacing: 0) {
@@ -14,9 +19,15 @@ struct InspectorView: View {
             .labelsHidden()
             .padding(.horizontal, 12).padding(.vertical, 10)
             Divider()
+            if model.tab == .callas {
+                CallasRunHeader(model: model)
+                Divider()
+            }
+            ScrollViewReader { proxy in
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
-                    Text(model.tab.label).font(.title2.weight(.semibold))
+                    // The Callas tab has its own pinned header with the selected profile, so no big title there.
+                    if model.tab != .callas { Text(model.tab.label).font(.title2.weight(.semibold)) }
                     if let e = model.analysisError { Label(e, systemImage: "exclamationmark.octagon.fill").foregroundStyle(.red) }
                     switch model.tab {
                     case .separations: SeparationsTab(model: model)
@@ -24,11 +35,14 @@ struct InspectorView: View {
                     case .fonts: FontsTab(model: model)
                     case .preflight: PreflightTab(model: model)
                     case .callas: CallasTab(model: model)
-                    case .edit: EditTab(model: model)
                     }
                 }
                 .padding(14)
                 .frame(maxWidth: .infinity, alignment: .leading)
+                Color.clear.frame(height: 1).id("inspector-bottom")
+            }
+            .onChange(of: model.callasLibrary.count) { _, _ in scrollIfAsked(proxy) }
+            .onAppear { scrollIfAsked(proxy) }
             }
         }
     }

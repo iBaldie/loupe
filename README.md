@@ -8,7 +8,7 @@ SwiftUI `NavigationSplitView` (page thumbnails · page canvas · inspector), lig
 SF Symbols toolbar, with **MuPDF** doing the print-accurate work.
 
 ## Install / first open
-1. Open `Loupe-1.0.0.dmg` and drag **Loupe** to Applications (or run it from anywhere).
+1. Open `Loupe-1.1.0.dmg` and drag **Loupe** to Applications (or run it from anywhere).
 2. The app is **ad-hoc signed** (no Developer ID), so Gatekeeper blocks a double-click the first time:
    right-click the app → **Open** → Open, *or* run
    `xattr -dr com.apple.quarantine "/Applications/Loupe.app"`.
@@ -63,7 +63,7 @@ The app also takes automation flags (used for the screenshots, see `scripts/shot
 
 ## Build
 Source: https://github.com/iBaldie/loupe. The packaged
-`.app` and `Loupe-1.0.0.dmg` are written to `~/Builds/loupe/dist-release/`.
+`.app` and `Loupe-1.1.0.dmg` are written to `~/Builds/loupe/dist-release/`.
 ```
 scripts/bundle.sh ../dist-release        # on the Mac, from ~/Builds/loupe/src: needs Swift CLT + Homebrew mupdf (build time only)
 ```
@@ -72,8 +72,8 @@ Needs an Apple Developer account: a **Developer ID Application** certificate in 
 `notarytool` (ships with full **Xcode**; not in the Command Line Tools here). Then:
 ```
 SIGN_IDENTITY="Developer ID Application: Liam Baldwin (TEAMID)" scripts/bundle.sh ../dist-release
-xcrun notarytool submit ../dist-release/Loupe-1.0.0.dmg --keychain-profile <profile> --wait
-xcrun stapler staple ../dist-release/Loupe-1.0.0.dmg
+xcrun notarytool submit ../dist-release/Loupe-1.1.0.dmg --keychain-profile <profile> --wait
+xcrun stapler staple ../dist-release/Loupe-1.1.0.dmg
 ```
 The bundle is already notarisation-shaped: hardened runtime on every binary/dylib, secure
 timestamp when a real identity is used, and a single entitlement

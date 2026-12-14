@@ -22,13 +22,17 @@ enum Automation {
         model.applyLaunchOptions(o)
         guard o.automation || o.zoom != nil || o.window != nil else { return }
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
-            guard let win = NSApp.windows.first(where: { $0.isVisible && $0.contentView != nil && $0.title.contains(model.fileName) }) ?? NSApp.windows.first(where: { $0.isVisible }) else { return }
+            guard let win = NSApp.windows.first(where: { $0.isVisible && $0.contentView != nil && $0.title.contains(model.fileName) }) ?? NSApp.windows.first(where: { $0.isVisible }) else {
+                print("automation: no visible window to capture (\(NSApp.windows.map { "\($0.title) visible=\($0.isVisible)" }.joined(separator: "; ")))"); fflush(stdout)
+                return
+            }
             if let s = o.window { win.setContentSize(s); win.center() }
             NSApp.activate()
             win.makeKeyAndOrderFront(nil)
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
                 switch o.zoom {
-                case "fit", nil: model.request(.fitPage)
+                case nil: model.request(model.initialZoom)
+                case "fit": model.request(.fitPage)
                 case "width": model.request(.fitWidth)
                 case let z?: if let v = Double(z) { model.request(.magnify(v)) }
                 }
@@ -39,13 +43,17 @@ enum Automation {
             let busyDeadline = CFAbsoluteTimeGetCurrent() + 360
             var settled = false
             @MainActor func snapNow() {
-                if (model.callasRunning || model.licenseTestRunning || model.callasLibraryLoading || model.edit.busy || !model.edit.loadingObjects.isEmpty) && CFAbsoluteTimeGetCurrent() < busyDeadline {
+                if (model.callasRunning || model.licenseTestRunning || model.callasLibraryLoading || model.edit.busy || model.edit.liveBusy || !model.edit.loadingObjects.isEmpty) && CFAbsoluteTimeGetCurrent() < busyDeadline {
+                    if ProcessInfo.processInfo.environment["LOUPE_DEBUG_AUTOMATION"] != nil {
+                        print("waiting: callasRunning=\(model.callasRunning) licence=\(model.licenseTestRunning) library=\(model.callasLibraryLoading) edit=\(model.edit.busy) live=\(model.edit.liveBusy) objects=\(model.edit.loadingObjects)"); fflush(stdout)
+                    }
                     DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { snapNow() }
                     return
                 }
                 if !settled && o.callasRun { settled = true; DispatchQueue.main.asyncAfter(deadline: .now() + 4) { snapNow() }; return }
                 if let d = o.exportDir { model.exportReports(to: URL(fileURLWithPath: d)) }
                 if let s = o.saveCopyPath { model.saveCopy(to: URL(fileURLWithPath: s)); print("box save: \(model.boxMessage ?? "")") }
+                if o.editClosePrompt && win.attachedSheet == nil && model.edit.hasUnsavedEdits { model.confirmClose(window: win) }
                 if let sp = o.snapshotSheet {
                     // The launch prompt is scheduled after 0.5–1.2s; wait a few seconds, not the Callas 6-min budget.
                     let sheetDeadline = busyDeadline - 360 + 8
@@ -63,7 +71,8 @@ enum Automation {
                 }
                 if let path = o.snapshotAll { snapshotAllWindows(to: path) }
                 if let path = o.snapshot {
-                    if let img = capture(window: win) {
+                    if let img0 = capture(window: win) {
+                        let img = withPopovers(img0, over: win)
                         let rep = NSBitmapImageRep(cgImage: img)
                         try? rep.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: path))
                         print("snapshot \(path) \(img.width)x\(img.height) via window-server capture of own window")
@@ -176,6 +185,23 @@ enum Automation {
     }
 
     static func capture(window: NSWindow) -> CGImage? { capture(window: window, includeFrame: false) }
+
+    /// Draws the app's open popovers (e.g. the inline colour popover) on top of the window capture, where they sit on screen.
+    static func withPopovers(_ base: CGImage, over win: NSWindow) -> CGImage {
+        let pops = NSApp.windows.filter { $0 !== win && $0.isVisible && String(describing: type(of: $0)).contains("Popover") && $0.frame.intersects(win.frame) }
+        guard !pops.isEmpty else { return base }
+        let scale = CGFloat(base.width) / win.frame.width
+        guard let ctx = CGContext(data: nil, width: base.width, height: base.height, bitsPerComponent: 8, bytesPerRow: 0,
+                                  space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return base }
+        ctx.draw(base, in: CGRect(x: 0, y: 0, width: base.width, height: base.height))
+        for p in pops {
+            guard let img = capture(window: p, includeFrame: false) else { continue }
+            let r = CGRect(x: (p.frame.minX - win.frame.minX) * scale, y: (p.frame.minY - win.frame.minY) * scale,
+                           width: p.frame.width * scale, height: p.frame.height * scale)
+            ctx.draw(img, in: r)
+        }
+        return ctx.makeImage() ?? base
+    }
 
     static func offscreen(_ window: NSWindow) -> CGImage? {
         guard let v = window.contentView?.superview ?? window.contentView,

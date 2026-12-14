@@ -1,0 +1,81 @@
+{
+  "fill-specializations": [
+    {
+      "value": {
+        "linear-gradient": [
+          "srgb:1.00000,1.00000,1.00000,1.00000",
+          "srgb:0.94902,0.94902,0.96471,1.00000"
+        ]
+      }
+    },
+    {
+      "appearance": "dark",
+      "value": {
+        "solid": "srgb:0.00000,0.00000,0.00000,1.00000"
+      }
+    }
+  ],
+  "groups": [
+    {
+      "name": "Loupe",
+      "layers": [
+        {
+          "name": "Loupe",
+          "image-name": "loupe-light.png",
+          "image-name-specializations": [
+            {
+              "value": "loupe-light.png"
+            },
+            {
+              "appearance": "dark",
+              "value": "loupe-dark.png"
+            }
+          ],
+          "glass": false
+        }
+      ],
+      "specular": false,
+      "shadow": {
+        "kind": "none",
+        "opacity": 0
+      },
+      "translucency": {
+        "enabled": false,
+        "value": 0
+      },
+      "blur-material": 0
+    },
+    {
+      "name": "Background",
+      "layers": [
+        {
+          "name": "Background",
+          "image-name": "background-light.png",
+          "image-name-specializations": [
+            {
+              "value": "background-light.png"
+            },
+            {
+              "appearance": "dark",
+              "value": "background-dark.png"
+            }
+          ],
+          "glass": false
+        }
+      ],
+      "specular": false,
+      "shadow": {
+        "kind": "none",
+        "opacity": 0
+      },
+      "translucency": {
+        "enabled": false,
+        "value": 0
+      },
+      "blur-material": 0
+    }
+  ],
+  "supported-platforms": {
+    "squares": "shared"
+  }
+}

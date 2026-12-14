@@ -12,13 +12,13 @@ enum DisplayMode: String, CaseIterable, Identifiable {
 }
 
 enum InspectorTab: String, CaseIterable, Identifiable {
-    case separations, boxes, fonts, preflight, callas, edit
+    case separations, boxes, fonts, preflight, callas
     var id: String { rawValue }
     var label: String { rawValue == "callas" ? "Callas" : rawValue.capitalized }
-    var symbol: String { switch self { case .separations: "square.3.layers.3d"; case .boxes: "rectangle.dashed"; case .fonts: "textformat"; case .preflight: "checkmark.seal"; case .callas: "doc.badge.gearshape"; case .edit: "pencil.and.outline" } }
+    var symbol: String { switch self { case .separations: "square.3.layers.3d"; case .boxes: "rectangle.dashed"; case .fonts: "textformat"; case .preflight: "checkmark.seal"; case .callas: "doc.badge.gearshape" } }
 }
 
-enum CanvasRequest: Equatable { case fitPage, fitWidth, actual, magnify(Double), scrollToPage(Int) }
+enum CanvasRequest: Equatable { case fitPage, fitWidth, actual, magnify(Double), scrollToPage(Int), focus }
 
 struct Readout: Equatable {
     var page: Int
@@ -49,44 +49,102 @@ final class ViewerModel {
     private(set) var analyzing = false
     @ObservationIgnored private(set) var cache: RenderCache?
 
+    // Options the user turns on or off are remembered (LoupePrefs, `loupe.` keys) and become the default for the next
+    // window and the next launch. `persistSuspended` is set while automation flags are applied, so a scripted run
+    // doesn't overwrite the user's choices (unless --persist-launch-options asks for exactly that).
+    @ObservationIgnored var persistSuspended = false
+    private func remember(_ value: Any?, _ key: String) { if !persistSuspended { LoupePrefs.set(value, key) } }
+
     var currentPage = 0
-    var displayMode: DisplayMode = .continuous
+    var displayMode: DisplayMode = DisplayMode(rawValue: LoupePrefs.string(LoupePrefs.Key.displayMode) ?? "") ?? .continuous {
+        didSet { remember(displayMode.rawValue, LoupePrefs.Key.displayMode) }
+    }
     var magnification: Double = 1
     @ObservationIgnored var requestHandler: ((CanvasRequest) -> Void)?
-    var showInspector = true
-    var sidebarVisibility: NavigationSplitViewVisibility = .all
-    var tab: InspectorTab = .separations
+    var showInspector = LoupePrefs.bool(LoupePrefs.Key.showInspector, default: true) {
+        didSet { remember(showInspector, LoupePrefs.Key.showInspector) }
+    }
+    var sidebarVisibility: NavigationSplitViewVisibility = LoupePrefs.bool(LoupePrefs.Key.sidebarShown, default: true) ? .all : .detailOnly {
+        didSet { remember(sidebarVisibility != .detailOnly, LoupePrefs.Key.sidebarShown) }
+    }
+    var tab: InspectorTab = InspectorTab(rawValue: LoupePrefs.string(LoupePrefs.Key.inspectorTab) ?? "") ?? .separations {
+        didSet { remember(tab.rawValue, LoupePrefs.Key.inspectorTab) }
+    }
+    /// How the page was last fitted: fitPage, fitWidth, actual or custom (then `magnification` is reused).
+    var zoomMode: String = LoupePrefs.string(LoupePrefs.Key.zoomMode) ?? "fitPage" {
+        didSet { remember(zoomMode, LoupePrefs.Key.zoomMode) }
+    }
+    func rememberZoom(_ mode: String, magnification m: Double? = nil) {
+        zoomMode = mode
+        if let m { remember(m, LoupePrefs.Key.magnification) }
+    }
+    /// The zoom to open a window at: the last one the user chose.
+    var initialZoom: CanvasRequest {
+        switch zoomMode {
+        case "fitWidth": .fitWidth
+        case "actual": .actual
+        case "custom": .magnify(LoupePrefs.double(LoupePrefs.Key.magnification, default: 1))
+        default: .fitPage
+        }
+    }
 
     // Separations / output preview
-    var outputPreview = false
+    var outputPreview = LoupePrefs.bool(LoupePrefs.Key.outputPreview, default: false) {
+        didSet { remember(outputPreview, LoupePrefs.Key.outputPreview) }
+    }
     var plateEnabled: [String: Bool] = [:]
-    var tacOverlay = false
+    var tacOverlay = LoupePrefs.bool(LoupePrefs.Key.tacOverlay, default: false) {
+        didSet { remember(tacOverlay, LoupePrefs.Key.tacOverlay) }
+    }
     var readout: Readout?
     var simulatedHover: (page: Int, pt: CGPoint)?   // automation: pt from page top-left
 
     // Boxes
-    var showBoxes = true
-    var showBoxMeasurements = BoxMeasurements.isEnabled() {
-        didSet { BoxMeasurements.setEnabled(showBoxMeasurements) }
+    var showBoxes = LoupePrefs.bool(LoupePrefs.Key.showBoxes, default: true) {
+        didSet { remember(showBoxes, LoupePrefs.Key.showBoxes) }
     }
-    var visibleBoxes: Set<BoxKind> = Set(BoxKind.allCases)
+    var showBoxMeasurements = BoxMeasurements.isEnabled(defaults: LoupePrefs.store) {
+        didSet { if !persistSuspended { BoxMeasurements.setEnabled(showBoxMeasurements, defaults: LoupePrefs.store) } }
+    }
+    var visibleBoxes: Set<BoxKind> = LoupePrefs.strings(LoupePrefs.Key.visibleBoxes).map { Set($0.compactMap(BoxKind.init(rawValue:))) } ?? Set(BoxKind.allCases) {
+        didSet { remember(BoxKind.allCases.filter { visibleBoxes.contains($0) }.map(\.rawValue), LoupePrefs.Key.visibleBoxes) }
+    }
     var editBoxes = false
-    var dragBox: BoxKind = .bleed
-    var scopeAll = false
+    var dragBox: BoxKind = BoxKind(rawValue: LoupePrefs.string(LoupePrefs.Key.dragBox) ?? "") ?? .bleed {
+        didSet { remember(dragBox.rawValue, LoupePrefs.Key.dragBox) }
+    }
+    var scopeAll = LoupePrefs.bool(LoupePrefs.Key.scopeAll, default: false) {
+        didSet { remember(scopeAll, LoupePrefs.Key.scopeAll) }
+    }
     var overrides: [Int: [BoxKind: CGRect]] = [:]
     var boxMessage: String?
     var lastSavedURL: URL?
 
     // Fonts / preflight
-    var fontsDocumentScope = false
-    var settings = PreflightSettings()
+    var fontsDocumentScope = LoupePrefs.bool(LoupePrefs.Key.fontsDocumentScope, default: false) {
+        didSet { remember(fontsDocumentScope, LoupePrefs.Key.fontsDocumentScope) }
+    }
+    var settings = LoupePrefs.decode(PreflightSettings.self, LoupePrefs.Key.preflightSettings) ?? PreflightSettings() {
+        didSet { if !persistSuspended { LoupePrefs.encode(settings, LoupePrefs.Key.preflightSettings) } }
+    }
     var reportMessage: String?
     var lastReportURL: URL?
 
     // Callas pdfToolbox
-    var callasSettings = CallasSettingsStore.load()
+    var callasSettings = CallasSettingsStore.load() {
+        didSet { if !persistSuspended, callasSettings != oldValue { CallasSettingsStore.save(callasSettings) } }
+    }
     var callasLibrary: [CallasProfile] = []
-    var callasSelected: URL?
+    /// The chosen profile. Choosing one loads it at once (name, summary, variables with their remembered values)
+    /// and remembers it, so the next launch comes back to it.
+    var callasSelected: URL? {
+        didSet { if callasSelected != oldValue { callasSelectionChanged() } }
+    }
+    var callasSelectedVariables: [CallasVariable] = []
+    var callasSelectedValues: [String: String] = [:]
+    var callasSelectedComputed = 0
+    var callasSelectedLoading = false
+    @ObservationIgnored private var callasInfoToken = 0
     var callasReport: CallasReport?
     var callasRunning = false
     /// Page arranging (reorder, rotate, delete, insert); saves to a new file only.
@@ -99,7 +157,9 @@ final class ViewerModel {
     /// Set when a run opened its output in a new window (shown in the results card).
     var callasOpenedResult: URL?
     var callasError: String?
-    var showCallasHits = true
+    var showCallasHits = LoupePrefs.bool(LoupePrefs.Key.callasShowHits, default: true) {
+        didSet { remember(showCallasHits, LoupePrefs.Key.callasShowHits) }
+    }
     var showCallasCompare = false
     var callasImporter = false
     var callasFolderImporter = false
@@ -144,9 +204,17 @@ final class ViewerModel {
     var callasGroups = CallasGroupStore.load()
     @ObservationIgnored private var callasLibraryRequested = false
 
+    /// Set once the user chose Don't Save (or saved) in the close prompt, so the window may close.
+    @ObservationIgnored var closeConfirmed = false
+    @ObservationIgnored var closeGuard: CloseGuard?
+
     init(url: URL) {
         self.url = url
         Timing.mark("ViewerModel.init begin")
+        let lo = LaunchOptions.shared
+        persistSuspended = lo.automation && !lo.persistLaunchOptions
+        edit.persistSuspended = persistSuspended
+        edit.original = url
         pdf = PDFDocument()
         refreshCallasStatus()          // a directory listing, microseconds; no process is started
         beginLoad()
@@ -244,7 +312,16 @@ final class ViewerModel {
     }
 
     // MARK: navigation & zoom
-    func request(_ r: CanvasRequest) { requestHandler?(r) }
+    func request(_ r: CanvasRequest) {
+        switch r {
+        case .fitPage: rememberZoom("fitPage")
+        case .fitWidth: rememberZoom("fitWidth")
+        case .actual: rememberZoom("actual")
+        case .magnify(let m): rememberZoom("custom", magnification: m)
+        default: break
+        }
+        requestHandler?(r)
+    }
     func zoom(by f: Double) { request(.magnify(min(32, max(0.1, magnification * f)))) }
     func go(_ delta: Int) { goTo(currentPage + delta) }
     func goTo(_ p: Int) {
@@ -431,6 +508,9 @@ final class ViewerModel {
         }
         if o.fontsScope == "document" { fontsDocumentScope = true }
         if o.hideSidebar { sidebarVisibility = .detailOnly }
+        if let v = o.boxesOn { showBoxes = v }
+        if let v = o.measurementsOn { showBoxMeasurements = v }
+        if let v = o.inspectorOn { showInspector = v }
         if let h = o.hoverMM { simulatedHover = (currentPage, CGPoint(x: h.x / ptToMM, y: h.y / ptToMM)) }
         applyCallasLaunchOptions(o)
         applyArrangeLaunchOptions(o)
@@ -438,31 +518,63 @@ final class ViewerModel {
     }
 
     func applyEditLaunchOptions(_ o: LaunchOptions) {
-        guard o.editTab || !o.editOps.isEmpty || o.editPickMM != nil || o.editSave != nil || o.editPreview else { return }
-        showInspector = true
-        tab = .edit
+        guard o.editTab || !o.editOps.isEmpty || o.editPickMM != nil || o.editMarqueeMM != nil || o.editSave != nil || o.editPreview else { return }
         showBoxes = false      // box labels would sit on top of the content being edited
+        if o.editTab || o.editPickMM != nil || o.editMarqueeMM != nil { setInlineEdit(true) }
         for spec in o.editOps {
             do { edit.add(try EditOp.parseLaunch(spec, currentPage: currentPage)) } catch { edit.error = "\(error)" }
         }
-        if let mm = o.editPickMM {
-            setPicking(true)
-            let page = currentPage
-            func tryPick(_ attempts: Int) {
-                guard let p = pdf.page(at: page) else { return }
-                if edit.objects[page] == nil { if attempts > 0 { DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { tryPick(attempts - 1) } }; return }
-                let b = p.bounds(for: .mediaBox)
-                let pt = CGPoint(x: b.minX + mm.x / ptToMM, y: b.maxY - mm.y / ptToMM)
-                edit.pick(page: page, at: pt)
-                if let c = o.editRecolour, let spec = try? ColourSpec.parse(c) {
-                    edit.recolourTo = ColourDraft(spec)
-                    if o.editRecolourStroke { edit.recolourStroke = true }
-                    if o.editRecolourAdd { edit.addRecolourForSelection() }
-                }
-                afterEditOpsReady(o)
+        let page = currentPage
+        let b = pdf.page(at: page)?.bounds(for: .mediaBox) ?? .zero
+        func waitForObjects(_ attempts: Int, _ then: @escaping () -> Void) {
+            if edit.objects[page] == nil || edit.liveBusy {
+                if attempts > 0 { DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { waitForObjects(attempts - 1, then) } }
+                return
             }
-            tryPick(40)
-        } else { afterEditOpsReady(o) }
+            then()
+        }
+        func steps(_ list: [() -> Void]) {   // one step at a time, each after the live view has caught up
+            guard let first = list.first else { return }
+            waitForObjects(60) { first(); DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) { steps(Array(list.dropFirst())) } }
+        }
+        var list: [() -> Void] = []
+        if let mm = o.editPickMM {
+            list.append { [self] in edit.pick(page: page, at: CGPoint(x: b.minX + mm.x / ptToMM, y: b.maxY - mm.y / ptToMM)) }
+        }
+        func pt(_ mm: CGPoint) -> CGPoint { CGPoint(x: b.minX + mm.x / ptToMM, y: b.maxY - mm.y / ptToMM) }
+        for mm in o.editPickAddMM { list.append { [self] in edit.toggle(page: page, at: pt(mm)) } }
+        if let r = o.editMarqueeMM {
+            let a = pt(CGPoint(x: r.minX, y: r.minY)), z = pt(CGPoint(x: r.maxX, y: r.maxY))
+            let rect = CGRect(x: min(a.x, z.x), y: min(a.y, z.y), width: abs(z.x - a.x), height: abs(z.y - a.y))
+            list.append { [self] in
+                if o.editMarqueeShow { edit.marquee = (page, rect) }
+                else { edit.select(page: page, objects: PageObjects.pick(edit.currentObjects(page: page) ?? [], in: rect)) }
+            }
+        }
+        if let d = o.editMoveMM { list.append { [self] in edit.moveSelection(dx: d.x / ptToMM, dy: -d.y / ptToMM) } }
+        for (spec, commit) in [(o.editResize, true), (o.editResizeDrag, false)] {
+            guard let spec, let h = PageObjects.Handle(rawValue: spec.handle) else { continue }
+            list.append { [self] in
+                guard let s = edit.selected, let box = edit.isMultiSelection ? edit.selectionBox(page: s.page) : s.object.rect else { return }
+                let r = PageObjects.resize(box, handle: h, dx: spec.d.x / ptToMM, dy: -spec.d.y / ptToMM, proportional: false)
+                if commit { edit.scaleSelection(sx: r.sx, sy: r.sy, ax: r.ax, ay: r.ay) } else { edit.resizing = (s.page, r.sx, r.sy, r.ax, r.ay) }
+            }
+        }
+        if let c = o.editRecolour, let spec = try? ColourSpec.parse(c) {
+            list.append { [self] in
+                if o.editRecolourStroke { edit.recolourStroke = true; edit.strokeTo = ColourDraft(spec) } else { edit.recolourTo = ColourDraft(spec) }
+                if o.editRecolourAdd { edit.addRecolourForSelection() }
+            }
+        }
+        if let t = o.editSetText { list.append { [self] in if let s = edit.selected { edit.setText(page: s.page, object: s.object, to: t) } } }
+        if o.editUndo > 0 { list.append { [self] in for _ in 0..<o.editUndo { edit.undo() } } }
+        if o.editRedo > 0 { list.append { [self] in for _ in 0..<o.editRedo { edit.redo() } } }
+        if let d = o.editDragMM { list.append { [self] in if let s = edit.selected { edit.dragging = (s.page, s.object.i, d.x / ptToMM, -d.y / ptToMM) } } }
+        if let t = o.editTextOpen { list.append { [self] in if let s = edit.selected, s.object.canEditText { edit.textDraft = t.isEmpty ? edit.currentText(page: s.page, object: s.object) : t; edit.textEditing = s } } }
+        if let pop = o.editPopover { list.append { [self] in edit.colourPopover = pop == "stroke" ? .stroke : .fill } }
+        if let t = o.editTool, let tool = EditModel.EditTool(rawValue: t) { list.append { [self] in edit.tool = tool } }
+        list.append { [self] in afterEditOpsReady(o) }
+        steps(list)
     }
 
     private func afterEditOpsReady(_ o: LaunchOptions) {
@@ -470,9 +582,29 @@ final class ViewerModel {
         if let s = o.editSave { saveEdits(to: URL(fileURLWithPath: s)) }
     }
 
-    func setPicking(_ on: Bool) {
-        edit.picking = on
-        if on { edit.loadObjects(url: url, page: currentPage) } else { edit.selected = nil }
+    /// "Edit Text" in the floating bar: opens the in-place editor on the selected text.
+    func requestTextEdit() {
+        guard let s = edit.selected, s.object.canEditText else { return }
+        edit.textDraft = edit.currentText(page: s.page, object: s.object)
+        edit.textEditing = s
+    }
+
+    /// The pencil: edit page content in place (select, drag, recolour, double-click text).
+    func setInlineEdit(_ on: Bool) {
+        guard on != edit.inline else { return }
+        if on {
+            if arrangement.active { toggleArranging() }
+            editBoxes = false
+            edit.inline = true
+            edit.loadObjects(url: url, page: currentPage)
+            request(.focus)
+        } else {
+            edit.textEditing = nil
+            edit.colourPopover = nil
+            edit.dragging = nil
+            edit.selected = nil
+            edit.inline = false
+        }
     }
 
     /// Save As… (or a forced path from automation): replays the edits from the original into a new file, then opens it.
@@ -511,18 +643,25 @@ final class ViewerModel {
         if let f = o.callasFolder { folders.append(URL(fileURLWithPath: f, isDirectory: true)) }
         if !folders.isEmpty { callasLibrary = CallasLibrary.scan(folders: folders) }
         else if o.callasProfile != nil || o.tab == "callas" { ensureCallasLibrary() }
+        if let g = o.callasGrouping, let v = LibraryGrouping(rawValue: g) { libraryGrouping = v }
+        if let f = o.callasFilter { librarySearch = f }
         if let name = o.callasProfile {
-            callasSelected = callasLibrary.first { $0.name == name || $0.url.lastPathComponent == name || $0.url.path.hasSuffix(name) }?.url
+            callasSelected = callasLibrary.first { $0.name == name || $0.url.lastPathComponent == name || $0.url.deletingPathExtension().lastPathComponent == name || $0.url.path.hasSuffix(name) }?.url
                 ?? (name.hasSuffix(".kfpx") ? URL(fileURLWithPath: name) : callasSelected)
             if let sel = callasSelected, !callasLibrary.contains(where: { $0.url == sel }), let p = try? KfpxMetadata.load(url: sel) {
                 callasLibrary.append(p)
             }
-        } else if callasSelected == nil { callasSelected = callasLibrary.first?.url }
+        } else if callasSelected == nil {
+            restoreLastCallasProfile()
+            if callasSelected == nil { callasSelected = callasLibrary.first?.url }
+        }
         refreshCallasStatus()
         if o.callasNoOpenResult { callasSettings.openResultInNewWindow = false }
         if o.callasBundledLibrary { callasSettings.includeBundledLibrary = true; if bundledLibraryFolder != nil { setIncludeBundled(true) } }
+        if o.persistLaunchOptions, let f = o.callasFolder, !callasSettings.libraryFolders.contains(f) { addLibraryFolders([URL(fileURLWithPath: f, isDirectory: true)]) }
         if o.callasRun { startCallasRun(prompt: false) }
         else if o.callasTestLicense { testLicenseServer() }
+        else if o.callasActivate { DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { self.startCallasRun(prompt: true) } }
     }
 
     /// Recomputes whether pdfToolbox can run (CLI present and executable, licence server well-formed).
@@ -531,7 +670,7 @@ final class ViewerModel {
     }
 
     func saveCallasSettings() {
-        CallasSettingsStore.save(callasSettings)
+        if !persistSuspended { CallasSettingsStore.save(callasSettings) }
         refreshCallasStatus()
     }
 
@@ -622,6 +761,52 @@ final class ViewerModel {
         var lib = callasLibrary
         for p in profiles where !lib.contains(where: { $0.url == p.url }) { lib.append(p) }
         callasLibrary = lib.sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
+        restoreLastCallasProfile()
+    }
+
+    private func callasSelectionChanged() {
+        if let u = callasSelected { remember(u.standardizedFileURL.path, LoupePrefs.Key.callasLastProfile) }
+        callasError = nil
+        loadCallasSelection()
+    }
+
+    /// Reads the selected profile's variables and the values remembered for it (shown in the pinned run header).
+    func loadCallasSelection() {
+        callasInfoToken += 1
+        let token = callasInfoToken
+        callasSelectedVariables = []; callasSelectedValues = [:]; callasSelectedComputed = 0
+        guard let u = callasSelected else { callasSelectedLoading = false; return }
+        callasSelectedLoading = true
+        let store = callasVariableStore
+        Task.detached(priority: .userInitiated) {
+            let all = CallasVariables.load(url: u)
+            let values = store.values(for: u, variables: all)
+            await MainActor.run {
+                guard token == self.callasInfoToken else { return }
+                self.callasSelectedLoading = false
+                self.callasSelectedVariables = all.filter(\.editable)
+                self.callasSelectedValues = values
+                self.callasSelectedComputed = all.filter(\.computed).count
+            }
+        }
+    }
+
+    /// Re-selects the profile chosen last time (once per window, when nothing is selected yet).
+    func restoreLastCallasProfile() {
+        guard callasSelected == nil, let path = LoupePrefs.string(LoupePrefs.Key.callasLastProfile) else { return }
+        if let hit = callasLibrary.first(where: { $0.url.standardizedFileURL.path == path }) { callasSelected = hit.url; return }
+        let u = URL(fileURLWithPath: path)
+        if FileManager.default.fileExists(atPath: path), let p = try? KfpxMetadata.load(url: u) {
+            callasLibrary.append(p)
+            callasSelected = p.url
+        }
+    }
+
+    /// Up/down in the profile list (keyboard).
+    func moveCallasSelection(by d: Int, in order: [CallasProfile]) {
+        guard !order.isEmpty else { return }
+        let i = order.firstIndex { $0.url == callasSelected } ?? (d > 0 ? -1 : order.count)
+        callasSelected = order[max(0, min(order.count - 1, i + d))].url
     }
 
     /// Profiles are only ever read, from wherever they are. Nothing is copied or modified.
@@ -755,6 +940,7 @@ final class ViewerModel {
         }
         callasVariableStore.remember(p.values, for: p.profile)
         callasVariableStore.save()
+        if p.profile == callasSelected { callasSelectedValues = p.values }
         callasVariablePrompt = nil
         performCallasRun(variableArgs: CallasVariables.arguments(values: p.values, variables: p.variables))
     }
@@ -794,7 +980,7 @@ final class ViewerModel {
 
     func toggleArranging() {
         if arrangement.active { arrangement.end() }
-        else if pageCount > 0 { arrangement.begin(url: url, pageCount: pageCount); sidebarVisibility = .all }
+        else if pageCount > 0 { setInlineEdit(false); arrangement.begin(url: url, pageCount: pageCount); sidebarVisibility = .all }
     }
 
     /// Asks where to save, writes the arranged pages as a new PDF, then opens it in its own window.

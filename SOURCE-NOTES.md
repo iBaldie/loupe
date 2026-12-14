@@ -1,11 +1,11 @@
-# Loupe 1.0.0: release source
+# Loupe 1.1.0: release source
 
-This tree is the source of the Loupe 1.0.0 release (4 December 2026), published as the corresponding
+This tree is the source of the Loupe 1.1.0 release (14 December 2026), published as the corresponding
 source under the GNU Affero General Public License v3.0 or later (AGPL-3.0-or-later).
 
 Copyright (c) 2026 Liam Baldwin. Licensed under AGPL-3.0-or-later: see LICENSE.
 The "All rights reserved" wording in this snapshot's README, Info.plist and About box is what the
-1.0.0 build shipped with; it is superseded by the AGPL-3.0-or-later licence, and later versions
+1.1.0 build shipped with; it is superseded by the AGPL-3.0-or-later licence, and later versions
 carry the corrected notices (see the main branch, THIRD-PARTY-NOTICES).
 
 Changes from the private development tree (none of them affect the app that is built):

@@ -10,7 +10,7 @@ struct CallasTab: View {
     let model: ViewerModel
     @PState private var dropTargeted = false
     @PState private var showLog = false
-    @PState private var planStepsOpen = true
+    @FocusState private var listFocused: Bool
     @PState private var showSettings = LaunchOptions.shared.callasShowSettings
     @PState private var showNewGroup = false
     @PState private var newGroupName = ""
@@ -23,7 +23,7 @@ struct CallasTab: View {
         VStack(alignment: .leading, spacing: 14) {
             if !model.callasStatus.isReady { SetupCard(model: model) }
             library
-            runBar
+            Color.clear.frame(height: 1).id("callas-library-end")
             results
             settingsCard
         }
@@ -71,46 +71,92 @@ struct CallasTab: View {
     // MARK: Library
 
     private var library: some View {
-        Card(title: "Profile library", symbol: "folder") {
+        @Bindable var m = model
+        return VStack(alignment: .leading, spacing: 10) {
+            // One toolbar row: how the list is organised, plus everything that adds or arranges profiles.
             HStack(spacing: 8) {
-                Button("Open…") { model.callasImporter = true }
-                Button("Scan folder…") { model.callasFolderImporter = true }
+                Picker("Group by", selection: $m.libraryGrouping) {
+                    ForEach(ViewerModel.LibraryGrouping.allCases) { Text($0.label).tag($0) }
+                }
+                .pickerStyle(.segmented).labelsHidden()
                 if model.callasLibraryLoading { ProgressView().controlSize(.small).help("Reading profiles in your library folders…") }
-                Spacer()
-                Text("or drop .kfpx files / a folder")
-                    .font(.caption2)
-                    .foregroundStyle(.secondary)
+                Menu {
+                    Button { model.callasImporter = true } label: { Label("Add Profiles…", systemImage: "doc.badge.plus") }
+                    Button { model.callasFolderImporter = true } label: { Label("Add Folder…", systemImage: "folder.badge.plus") }
+                    Divider()
+                    Button { groupTarget = nil; newGroupName = ""; showNewGroup = true } label: { Label("New Group…", systemImage: "rectangle.stack.badge.plus") }
+                    Divider()
+                    Button("Expand All Sections") { model.collapsedSections = [] }
+                    Button("Collapse All Sections") { model.collapsedSections = Set(librarySections.map(\.key)) }
+                    if model.bundledLibraryFolder != nil {
+                        Divider()
+                        Toggle("Include pdfToolbox's Own Profiles", isOn: Binding(get: { model.callasSettings.includeBundledLibrary }, set: { model.setIncludeBundled($0) }))
+                    }
+                } label: { Image(systemName: "plus") }
+                .menuStyle(.button).menuIndicator(.hidden).fixedSize()
+                .help("Add profiles or a folder, make a group, expand or collapse sections. You can also drop .kfpx files or folders here.")
             }
             if model.callasLibrary.isEmpty {
-                Text(model.callasLibraryLoading
-                     ? "Reading your profile folders…"
-                     : "No profiles yet. Open a .kfpx, or scan a folder of callas profiles, fixups and process plans. Files are only read – never copied or changed.")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            } else {
-                libraryControls
-                ForEach(librarySections, id: \.key) { sec in section(sec) }
-            }
-            if model.bundledLibraryFolder != nil {
-                Toggle(isOn: Binding(get: { model.callasSettings.includeBundledLibrary }, set: { model.setIncludeBundled($0) })) {
-                    Text("Include pdfToolbox's own profile library").font(.caption)
+                VStack(spacing: 8) {
+                    Image(systemName: "tray.and.arrow.down").font(.title2).foregroundStyle(.secondary)
+                    Text(model.callasLibraryLoading ? "Reading your profile folders…" : "No profiles yet")
+                        .font(.callout.weight(.medium))
+                    if !model.callasLibraryLoading {
+                        Text("Drop .kfpx files or a folder here, or add them with +. Files are only read, never copied or changed.")
+                            .font(.caption).foregroundStyle(.secondary).multilineTextAlignment(.center)
+                        HStack {
+                            Button("Add Profiles…") { model.callasImporter = true }
+                            Button("Add Folder…") { model.callasFolderImporter = true }
+                        }.controlSize(.small)
+                    }
                 }
-                .help("The profiles shipped with the CLI (\(model.bundledLibraryFolder?.path ?? "")), grouped in folders by callas. Read only.")
+                .frame(maxWidth: .infinity).padding(.vertical, 18)
+            } else {
+                HStack(spacing: 6) {
+                    Image(systemName: "line.3.horizontal.decrease").foregroundStyle(.secondary).font(.caption)
+                    TextField("Filter profiles", text: $m.librarySearch).textFieldStyle(.plain).font(.callout)
+                    if !model.librarySearch.isEmpty {
+                        Text("\(filteredLibrary.count) of \(model.callasLibrary.count)").font(.caption2.monospacedDigit()).foregroundStyle(.secondary)
+                        Button { model.librarySearch = "" } label: { Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary) }
+                            .buttonStyle(.plain).help("Clear the filter")
+                    }
+                }
+                .padding(.horizontal, 8).padding(.vertical, 5)
+                .background(.quaternary.opacity(0.6), in: RoundedRectangle(cornerRadius: 7, style: .continuous))
+                VStack(alignment: .leading, spacing: 6) {
+                    ForEach(librarySections, id: \.key) { sec in section(sec) }
+                    if librarySections.isEmpty {
+                        Text("No profiles match “\(model.librarySearch)”.").font(.caption).foregroundStyle(.secondary).padding(.vertical, 6)
+                    }
+                }
+                .focusable()
+                .focused($listFocused)
+                .focusEffectDisabled()
+                .onKeyPress(.return) { model.startCallasRun(prompt: true); return .handled }
+                .onKeyPress(.upArrow) { model.moveCallasSelection(by: -1, in: visibleOrder); return .handled }
+                .onKeyPress(.downArrow) { model.moveCallasSelection(by: 1, in: visibleOrder); return .handled }
+                Text("Click to load · double-click or Return to run")
+                    .font(.caption2).foregroundStyle(.tertiary).frame(maxWidth: .infinity, alignment: .center)
             }
             if !model.callasSettings.libraryFolders.isEmpty {
-                DisclosureGroup("Watched folders (\(model.callasSettings.libraryFolders.count))") {
+                DisclosureGroup {
                     ForEach(model.callasSettings.libraryFolders, id: \.self) { f in
-                        HStack {
+                        HStack(spacing: 6) {
+                            Image(systemName: "folder").font(.caption2).foregroundStyle(.secondary)
                             Text(f).font(.caption2).lineLimit(1).truncationMode(.head)
                             Spacer()
                             Button { model.removeLibraryFolder(f) } label: { Image(systemName: "minus.circle") }
                                 .buttonStyle(.plain).help("Stop scanning this folder")
                         }
                     }
+                } label: {
+                    Text("Watched folders (\(model.callasSettings.libraryFolders.count))").font(.caption).foregroundStyle(.secondary)
                 }
-                .font(.caption)
             }
         }
+        .padding(10)
+        .background(.background.secondary.opacity(0.6), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(.separator.opacity(0.6)))
         .overlay {
             if dropTargeted {
                 RoundedRectangle(cornerRadius: 12).stroke(Color.accentColor, style: StrokeStyle(lineWidth: 2, dash: [6, 4]))
@@ -153,143 +199,92 @@ struct CallasTab: View {
         }
     }
 
-    private var libraryControls: some View {
-        @Bindable var m = model
-        return VStack(alignment: .leading, spacing: 6) {
-            Picker("Group by", selection: $m.libraryGrouping) {
-                ForEach(ViewerModel.LibraryGrouping.allCases) { Text($0.label).tag($0) }
-            }
-            .pickerStyle(.segmented).labelsHidden()
-            HStack(spacing: 6) {
-                Image(systemName: "magnifyingglass").foregroundStyle(.secondary).font(.caption)
-                TextField("Filter profiles", text: $m.librarySearch).textFieldStyle(.roundedBorder).font(.caption)
-            }
-            HStack(spacing: 10) {
-                Button("Expand all") { model.collapsedSections = [] }
-                Button("Collapse all") { model.collapsedSections = Set(librarySections.map(\.key)) }
-                if model.libraryGrouping == .mine {
-                    Spacer()
-                    Button { groupTarget = nil; showNewGroup = true } label: { Label("New group", systemImage: "folder.badge.plus") }
-                }
-            }
-            .buttonStyle(.link).font(.caption2)
-        }
-    }
-
     @ViewBuilder private func section(_ sec: LibSection) -> some View {
         let collapsed = model.collapsedSections.contains(sec.key) && model.librarySearch.isEmpty
-        VStack(alignment: .leading, spacing: 2) {
+        VStack(alignment: .leading, spacing: 1) {
             Button { model.toggleCollapsed(sec.key) } label: {
                 HStack(spacing: 5) {
-                    Image(systemName: collapsed ? "chevron.right" : "chevron.down").font(.caption2.weight(.bold)).frame(width: 10)
-                    Text(sec.title).font(.caption.weight(.semibold))
-                    Text("\(sec.items.count)").font(.caption2.monospacedDigit()).foregroundStyle(.secondary)
-                    Spacer(minLength: 0)
+                    Image(systemName: "chevron.right").font(.system(size: 8, weight: .bold))
+                        .rotationEffect(.degrees(collapsed ? 0 : 90)).frame(width: 10)
+                    Image(systemName: sectionSymbol(sec)).font(.caption2)
+                    Text(sec.title.uppercased()).font(.caption2.weight(.semibold)).tracking(0.4).lineLimit(1)
+                    Spacer(minLength: 4)
+                    Text("\(sec.items.count)").font(.caption2.monospacedDigit().weight(.medium))
+                        .padding(.horizontal, 6).padding(.vertical, 1)
+                        .background(.quaternary.opacity(0.7), in: Capsule())
                 }
                 .foregroundStyle(.secondary)
-                .padding(.top, 4).contentShape(Rectangle())
+                .padding(.vertical, 4).padding(.horizontal, 2)
+                .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .contextMenu {
                 if let g = sec.group {
-                    Button("Rename group…") { renameText = g.name; renameTarget = g }
-                    Button("Delete group", role: .destructive) { model.deleteGroup(g.id) }
+                    Button("Rename Group…") { renameText = g.name; renameTarget = g }
+                    Button("Delete Group", role: .destructive) { model.deleteGroup(g.id) }
                 }
             }
             if !collapsed {
                 if sec.items.isEmpty {
-                    Text(sec.group != nil ? "Empty. Right-click a profile and choose Add to group." : "Nothing here.")
-                        .font(.caption2).foregroundStyle(.tertiary).padding(.leading, 15)
+                    Text(sec.group != nil ? "Empty. Right-click a profile and choose Add to Group." : "Nothing here.")
+                        .font(.caption2).foregroundStyle(.tertiary).padding(.leading, 17).padding(.vertical, 3)
                 }
                 ForEach(sec.items) { p in profileRow(p, in: sec.group) }
             }
         }
     }
 
+    private func sectionSymbol(_ sec: LibSection) -> String {
+        if sec.key.hasPrefix("folder:") { return "folder" }
+        if sec.key == "group:none" { return "tray" }
+        if sec.key.hasPrefix("group:") { return "rectangle.stack" }
+        if let k = sec.items.first?.kind { return CallasStyle.icon(k) }
+        return "doc"
+    }
+
+    /// Profiles in the order they're listed (open sections only), for the arrow keys.
+    private var visibleOrder: [CallasProfile] {
+        librarySections.filter { !model.collapsedSections.contains($0.key) || !model.librarySearch.isEmpty }.flatMap(\.items)
+    }
+
     private func profileRow(_ p: CallasProfile, in group: CallasGroup? = nil) -> some View {
         let selected = model.callasSelected == p.url
-        return Button { model.callasSelected = p.url } label: {
-            HStack(alignment: .top, spacing: 8) {
-                Image(systemName: icon(p.kind)).foregroundStyle(.tint).frame(width: 16)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(p.name).font(.subheadline.weight(.medium)).foregroundStyle(.primary).lineLimit(2)
-                    Text(p.comment.isEmpty ? p.url.lastPathComponent : "\(p.comment)")
-                        .font(.caption2).foregroundStyle(.secondary).lineLimit(2)
+        return Button { model.callasSelected = p.url; listFocused = true } label: {
+            HStack(alignment: .center, spacing: 8) {
+                Image(systemName: CallasStyle.icon(p.kind)).font(.callout)
+                    .foregroundStyle(selected ? Color.white : CallasStyle.color(p.kind)).frame(width: 18)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(p.name).font(.callout.weight(.medium)).lineLimit(1).truncationMode(.middle)
+                        .foregroundStyle(selected ? Color.white : Color.primary)
+                    let sub = p.comment.isEmpty ? p.url.deletingPathExtension().lastPathComponent : p.comment
+                    if sub != p.name {
+                        Text(sub).font(.caption2).lineLimit(1)
+                            .foregroundStyle(selected ? Color.white.opacity(0.85) : Color.secondary)
+                    }
                 }
                 Spacer(minLength: 0)
-                if selected { Image(systemName: "checkmark.circle.fill").foregroundStyle(.tint) }
             }
-            .padding(6)
-            .background(selected ? Color.accentColor.opacity(0.12) : Color.clear, in: RoundedRectangle(cornerRadius: 8))
+            .padding(.horizontal, 7).padding(.vertical, 5)
+            .background(selected ? Color.accentColor : Color.clear, in: RoundedRectangle(cornerRadius: 7, style: .continuous))
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .help(p.url.path)
+        .simultaneousGesture(TapGesture(count: 2).onEnded { model.callasSelected = p.url; model.startCallasRun(prompt: true) })
+        .help("\(p.url.path)\nDouble-click to run")
         .contextMenu {
-            Menu("Add to group") {
+            Button("Run") { model.callasSelected = p.url; model.startCallasRun(prompt: true) }
+            Divider()
+            Menu("Add to Group") {
                 ForEach(model.callasGroups.groups) { g in
                     Button(g.name) { model.addToGroup(p, g.id) }.disabled(g.members.contains(p.url.path))
                 }
                 if !model.callasGroups.groups.isEmpty { Divider() }
-                Button("New group…") { groupTarget = p; newGroupName = ""; showNewGroup = true }
+                Button("New Group…") { groupTarget = p; newGroupName = ""; showNewGroup = true }
             }
             if let group { Button("Remove from \(group.name)") { model.removeFromGroup(p, group.id) } }
+            Divider()
             Button("Reveal in Finder") { model.revealInFinder(p.url) }
         }
-    }
-
-    private func icon(_ k: CallasKind) -> String {
-        switch k { case .processPlan: "arrow.triangle.branch"; case .fixup: "wrench.and.screwdriver"; case .profile: "checkmark.seal" }
-    }
-
-    // MARK: Run
-
-    private var runBar: some View {
-        Card {
-            HStack {
-                Button {
-                    model.startCallasRun(prompt: true)
-                } label: {
-                    HStack(spacing: 6) {
-                        if model.callasRunning { ProgressView().controlSize(.small) } else { Image(systemName: "play.fill") }
-                        Text(model.callasRunning ? "Running…" : "Run")
-                    }
-                }
-                .buttonStyle(.borderedProminent)
-                .keyboardShortcut("r", modifiers: [.command, .option])
-                .disabled(model.callasSelected == nil || model.callasRunning || model.licenseTestRunning || !model.callasStatus.isReady)
-                if let name = selectedName {
-                    Text(name).font(.caption).foregroundStyle(.secondary).lineLimit(1)
-                }
-                Spacer()
-            }
-            if model.callasRunning {
-                ProgressView().progressViewStyle(.linear)
-                Text("pdfToolbox is processing \(model.fileName)…").font(.caption2).foregroundStyle(.secondary)
-            }
-            if let err = model.callasError {
-                Label(err, systemImage: "exclamationmark.triangle.fill").font(.caption).foregroundStyle(.red)
-            }
-            if let sel = model.callasLibrary.first(where: { $0.url == model.callasSelected }), sel.kind == .processPlan, !sel.steps.isEmpty {
-                DisclosureGroup("Plan steps (\(sel.steps.count))", isExpanded: $planStepsOpen) {
-                    VStack(alignment: .leading, spacing: 3) {
-                        ForEach(sel.steps) { st in
-                            HStack(alignment: .firstTextBaseline, spacing: 6) {
-                                Text("\(st.index + 1)").font(.caption2.monospacedDigit()).foregroundStyle(.secondary).frame(width: 16, alignment: .trailing)
-                                Image(systemName: st.type == "check" ? "checkmark.seal" : st.type == "fixup" ? "wrench.and.screwdriver" : "doc.badge.gearshape").font(.caption2).foregroundStyle(.secondary)
-                                Text(st.name + (st.endsWhenNothingFound ? "  (plan ends if nothing found)" : "")).font(.caption).fixedSize(horizontal: false, vertical: true)
-                            }
-                        }
-                    }.padding(.top, 2)
-                }.font(.caption)
-            }
-            Text("The original is never changed. Results are written beside it (or in the output folder).")
-                .font(.caption2).foregroundStyle(.secondary)
-        }
-    }
-
-    private var selectedName: String? {
-        model.callasLibrary.first { $0.url == model.callasSelected }?.name
     }
 
     // MARK: Results
@@ -478,7 +473,7 @@ struct CallasTab: View {
             }
             .font(.caption)
         }
-        .onChange(of: model.callasSettings) { _, _ in model.saveCallasSettings() }
+        .onChange(of: model.callasSettings) { _, _ in model.refreshCallasStatus() }
     }
 }
 
@@ -750,5 +745,116 @@ struct CallasVariablesSheet: View {
             }
             if !v.comment.isEmpty { Text(v.comment).font(.caption).foregroundStyle(.secondary) }
         }
+    }
+}
+
+
+/// Pinned above the Callas tab's scrolling list: the selected profile, loaded as soon as it's chosen, with Run.
+/// Kind icons and colours shared by the library list and the selected-profile header.
+enum CallasStyle {
+    static func icon(_ k: CallasKind) -> String {
+        switch k { case .processPlan: "arrow.triangle.branch"; case .fixup: "wrench.and.screwdriver"; case .profile: "checkmark.seal" }
+    }
+    static func color(_ k: CallasKind) -> Color {
+        switch k { case .processPlan: .purple; case .fixup: .orange; case .profile: .blue }
+    }
+}
+
+struct CallasRunHeader: View {
+    let model: ViewerModel
+    @AppStorage(LoupePrefs.Key.callasPlanStepsOpen) private var planStepsOpen = false
+
+    private var profile: CallasProfile? { model.callasLibrary.first { $0.url == model.callasSelected } }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            if let p = profile {
+                HStack(alignment: .top, spacing: 10) {
+                    Image(systemName: CallasStyle.icon(p.kind)).font(.title3).foregroundStyle(.white)
+                        .frame(width: 32, height: 32)
+                        .background(CallasStyle.color(p.kind).gradient, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(p.name).font(.headline).lineLimit(2)
+                        HStack(spacing: 6) {
+                            Chip(text: kindLabel(p.kind), color: CallasStyle.color(p.kind))
+                            if p.kind == .processPlan, !p.steps.isEmpty { Chip(text: "\(p.steps.count) steps") }
+                            if !model.callasSelectedVariables.isEmpty { Chip(text: "\(model.callasSelectedVariables.count) variable\(model.callasSelectedVariables.count == 1 ? "" : "s")", color: .orange) }
+                        }
+                        if !p.comment.isEmpty {
+                            Text(p.comment).font(.caption).foregroundStyle(.secondary).lineLimit(3).fixedSize(horizontal: false, vertical: true)
+                        }
+                    }
+                    Spacer(minLength: 0)
+                }
+                if model.callasSelectedLoading {
+                    ProgressView().controlSize(.mini)
+                } else if !model.callasSelectedVariables.isEmpty {
+                    VStack(alignment: .leading, spacing: 2) {
+                        ForEach(model.callasSelectedVariables.prefix(4)) { v in
+                            HStack(spacing: 4) {
+                                Text(v.label + ":").font(.caption2).foregroundStyle(.secondary).lineLimit(1)
+                                Text((model.callasSelectedValues[v.key] ?? v.defaultValue).isEmpty ? "—" : (model.callasSelectedValues[v.key] ?? v.defaultValue))
+                                    .font(.caption2.weight(.medium)).lineLimit(1)
+                            }
+                        }
+                        if model.callasSelectedVariables.count > 4 { Text("+ \(model.callasSelectedVariables.count - 4) more").font(.caption2).foregroundStyle(.secondary) }
+                    }
+                    .padding(6).frame(maxWidth: .infinity, alignment: .leading)
+                    .background(.quaternary.opacity(0.5), in: RoundedRectangle(cornerRadius: 6))
+                }
+                if p.kind == .processPlan, !p.steps.isEmpty {
+                    DisclosureGroup("Plan steps", isExpanded: $planStepsOpen) {
+                        ScrollView {
+                            VStack(alignment: .leading, spacing: 3) {
+                                ForEach(p.steps) { st in
+                                    HStack(alignment: .firstTextBaseline, spacing: 6) {
+                                        Text("\(st.index + 1)").font(.caption2.monospacedDigit()).foregroundStyle(.secondary).frame(width: 16, alignment: .trailing)
+                                        Image(systemName: st.type == "check" ? "checkmark.seal" : st.type == "fixup" ? "wrench.and.screwdriver" : "doc.badge.gearshape").font(.caption2).foregroundStyle(.secondary)
+                                        Text(st.name + (st.endsWhenNothingFound ? "  (plan ends if nothing found)" : "")).font(.caption).fixedSize(horizontal: false, vertical: true)
+                                    }
+                                }
+                            }.frame(maxWidth: .infinity, alignment: .leading)
+                        }.frame(maxHeight: 110)
+                    }.font(.caption)
+                }
+            } else {
+                Label(model.callasLibrary.isEmpty ? "Add profiles below, then choose one to run." : "Choose a profile below to load it.",
+                      systemImage: "hand.point.down").font(.callout).foregroundStyle(.secondary)
+            }
+            HStack(spacing: 8) {
+                Button { model.startCallasRun(prompt: true) } label: {
+                    HStack(spacing: 6) {
+                        if model.callasRunning { ProgressView().controlSize(.small) } else { Image(systemName: "play.fill") }
+                        Text(model.callasRunning ? "Running…" : "Run")
+                    }.frame(minWidth: 70)
+                }
+                .buttonStyle(.borderedProminent)
+                .keyboardShortcut("r", modifiers: [.command, .option])
+                .disabled(model.callasSelected == nil || model.callasRunning || model.licenseTestRunning || !model.callasStatus.isReady)
+                .help("Run the selected profile (⌥⌘R, double-click or Return in the list)")
+                if !model.callasSelectedVariables.isEmpty {
+                    Text("asks for values first").font(.caption2).foregroundStyle(.secondary)
+                }
+                Spacer()
+                if !model.callasStatus.isReady { Label("Set up pdfToolbox below", systemImage: "exclamationmark.circle").font(.caption2).foregroundStyle(.orange) }
+            }
+            if model.callasRunning {
+                ProgressView().progressViewStyle(.linear)
+                Text("pdfToolbox is processing \(model.fileName)…").font(.caption2).foregroundStyle(.secondary)
+            }
+            if let err = model.callasError {
+                Label(err, systemImage: "exclamationmark.triangle.fill").font(.caption).foregroundStyle(.red).fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .padding(.horizontal, 14).padding(.vertical, 10)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(.background.secondary.opacity(0.5))
+    }
+
+    private func icon(_ k: CallasKind) -> String {
+        switch k { case .processPlan: "arrow.triangle.branch"; case .fixup: "wrench.and.screwdriver"; case .profile: "checkmark.seal" }
+    }
+    private func kindLabel(_ k: CallasKind) -> String {
+        switch k { case .processPlan: "Process plan"; case .fixup: "Fixup"; case .profile: "Profile" }
     }
 }

@@ -24,6 +24,28 @@ iconutil -c icns "$OUT/AppIcon.iconset" -o "$OUT/AppIcon.icns"
 rm -rf "$OUT/LoupePDF.iconset"
 cp -R Resources/LoupePDF.iconset "$OUT/LoupePDF.iconset"
 iconutil -c icns "$OUT/LoupePDF.iconset" -o "$OUT/LoupePDF.icns"
+# Appearance-aware icon (Light / Dark / Clear / Tinted) from the Icon Composer bundle
+# Resources/AppIcon.icon. Needs actool, which ships with full Xcode 26 (not the Command Line Tools).
+# Output: $OUT/appearance-icon/Assets.car. If actool is unavailable the build carries on with AppIcon.icns only.
+CAR=""
+CARDIR="$OUT/appearance-icon"; rm -rf "$CARDIR"; mkdir -p "$CARDIR"
+if [ "${SKIP_APPEARANCE_ICON:-0}" != "1" ] && [ -f Resources/AppIcon.icon/icon.json ] && xcrun --find actool >/dev/null 2>&1 && xcrun actool --version >/dev/null 2>&1; then
+  if xcrun actool Resources/AppIcon.icon --compile "$CARDIR" \
+      --output-format human-readable-text --warnings --errors \
+      --output-partial-info-plist "$CARDIR/partial.plist" \
+      --app-icon AppIcon --include-all-app-icons \
+      --enable-on-demand-resources NO --development-region en \
+      --target-device mac --minimum-deployment-target 26.0 --platform macosx > "$CARDIR/actool.log" 2>&1 \
+     && [ -f "$CARDIR/Assets.car" ]; then
+    CAR="$CARDIR/Assets.car"
+    echo "   appearance icon compiled: $CAR"
+    [ -f "$CARDIR/partial.plist" ] && { echo "   actool partial Info.plist:"; cat "$CARDIR/partial.plist"; }
+  else
+    echo "   WARNING: actool could not compile Resources/AppIcon.icon (see $CARDIR/actool.log); using AppIcon.icns only"
+  fi
+else
+  echo "   actool not available (needs full Xcode 26) or skipped; using AppIcon.icns only"
+fi
 
 echo "==> assemble bundle"
 rm -rf "$APP"
@@ -32,6 +54,13 @@ cp "$BIN/Loupe" "$APP/Contents/MacOS/Loupe"
 cp "$BIN/ppvcli" "$APP/Contents/Helpers/ppvcli"
 cp Resources/Info.plist "$APP/Contents/Info.plist"
 cp "$OUT/AppIcon.icns" "$APP/Contents/Resources/AppIcon.icns"
+# CFBundleIconName makes macOS use the appearance-aware icon in Assets.car; CFBundleIconFile (AppIcon.icns) stays as fallback.
+if [ -n "$CAR" ]; then
+  cp "$CAR" "$APP/Contents/Resources/Assets.car"
+  /usr/libexec/PlistBuddy -c "Delete :CFBundleIconName" "$APP/Contents/Info.plist" >/dev/null 2>&1 || true
+  /usr/libexec/PlistBuddy -c "Add :CFBundleIconName string AppIcon" "$APP/Contents/Info.plist"
+  echo "   Assets.car bundled, CFBundleIconName=AppIcon"
+fi
 cp "$OUT/LoupePDF.icns" "$APP/Contents/Resources/LoupePDF.icns"
 cp README.md LICENSES.md Resources/Credits.rtf Resources/COPYRIGHT.txt "$APP/Contents/Resources/" 2>/dev/null || true
 printf 'APPL????' > "$APP/Contents/PkgInfo"
@@ -90,7 +119,8 @@ cp -R "$APP" "$STAGE/"
 ln -s /Applications "$STAGE/Applications"
 cp README.md "$STAGE/README.md" 2>/dev/null || true
 cp Resources/COPYRIGHT.txt "$STAGE/COPYRIGHT.txt" 2>/dev/null || true
-DMG="$OUT/Loupe-1.0.0.dmg"
+VERSION=$(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" Resources/Info.plist)
+DMG="$OUT/Loupe-$VERSION.dmg"
 rm -f "$DMG"
 hdiutil create -volname "Loupe" -srcfolder "$STAGE" -ov -format UDZO "$DMG" >/dev/null
 [ "$IDENT" = "-" ] || codesign --force --sign "$IDENT" --timestamp "$DMG"

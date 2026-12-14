@@ -102,6 +102,18 @@ char *ppv_list_objects(ppv_doc *d, int page, char *err, int errlen);
 /* Recolour one object (index from ppv_list_objects): which = 0 fill, 1 stroke. */
 int ppv_recolour_object(ppv_doc *d, int page, int index, int which, const ppv_colour *to, char *err, int errlen);
 
+/* Move one object (index from ppv_list_objects) by dx, dy PDF points in page space. Paths, images and forms are wrapped
+ * in q <cm> … Q; a text run is lifted out of its text object (ET q <cm> BT <Tm> … ET Q BT <Tm>) so the rest of the
+ * text keeps its place. Shadings and clipping paths can't be moved. */
+int ppv_move_object(ppv_doc *d, int page, int index, float dx, float dy, char *err, int errlen);
+/* Inline editing: applies a page-space matrix [a b c d e f] to one object (resize = scale about an anchor,
+ * move = translate). The same rules as ppv_move_object: paths, images and text (scaled as a whole). */
+int ppv_transform_object(ppv_doc *d, int page, int index, float a, float b, float c, float dd, float e, float f, char *err, int errlen);
+
+/* Replace the whole text of one text object (index from ppv_list_objects) with `text`, using the same glyph and
+ * font-fallback logic as ppv_text_replace (fallbacks, apply = 0 report only). Returns the same JSON report. */
+char *ppv_text_set_object(ppv_doc *d, int page, int index, const char *text, const char *fallbacks, int apply, char *err, int errlen);
+
 /* Save as a complete new file (garbage-collected, new streams compressed). Never incremental. */
 int ppv_save_new(ppv_doc *d, const char *path, char *err, int errlen);
 

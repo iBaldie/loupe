@@ -2,13 +2,17 @@ import Foundation
 import PrintCore
 
 extension SelfTest {
-    static let testPrefsPrefixes = ["loupe.callas.test.", "loupe.defaultPDF.test.", "loupe.identity.test.", "loupe.boxMeasurements.test."]
+    static let testPrefsPrefixes = ["loupe.callas.test.", "loupe.defaultPDF.test.", "loupe.identity.test.", "loupe.boxMeasurements.test.", "loupe.sticky.test."]
+    /// Throwaway suites live as plist files in a temp folder (an absolute suite name), never in ~/Library/Preferences,
+    /// so nothing is left behind there even if cfprefsd writes a domain back after the test removed it.
+    static let testPrefsFolder = FileManager.default.temporaryDirectory.appendingPathComponent("loupe-selftest-prefs-\(ProcessInfo.processInfo.processIdentifier)", isDirectory: true)
     static let testPrefsPrefix = testPrefsPrefixes[0]
     static var testSuiteNames: [String] = []
 
     /// A throwaway UserDefaults suite; removed again by `cleanupTestPrefs()` at the end of the self-test.
     static func testDefaults(_ prefix: String = testPrefsPrefix) -> UserDefaults {
-        let name = prefix + UUID().uuidString
+        try? FileManager.default.createDirectory(at: testPrefsFolder, withIntermediateDirectories: true)
+        let name = testPrefsFolder.appendingPathComponent(prefix + UUID().uuidString).path
         testSuiteNames.append(name)
         return UserDefaults(suiteName: name)!
     }
@@ -24,7 +28,12 @@ extension SelfTest {
                 testPrefsPrefixes.contains(where: { f.hasPrefix($0) }) && f.hasSuffix(".plist")
             }
         }
-        var names = Set(testSuiteNames)
+        for n in testSuiteNames {
+            UserDefaults(suiteName: n)?.removePersistentDomain(forName: n)
+            if isOwnTestPrefsFile(n) { try? fm.removeItem(atPath: n + ".plist") }
+        }
+        try? fm.removeItem(at: testPrefsFolder)
+        var names = Set<String>()
         for f in leftovers() { names.insert(String(f.dropLast(".plist".count))) }
         for n in names {
             UserDefaults.standard.removePersistentDomain(forName: n)
@@ -34,6 +43,13 @@ extension SelfTest {
         for n in names { try? fm.removeItem(at: prefs.appendingPathComponent(n + ".plist")) }
         testSuiteNames.removeAll()
         return leftovers().count
+    }
+
+    /// True only for a test suite this run created in the self-test temp folder whose file name is loupe.*.test.*.
+    static func isOwnTestPrefsFile(_ suiteName: String) -> Bool {
+        guard testSuiteNames.contains(suiteName), suiteName.hasPrefix(testPrefsFolder.path + "/") else { return false }
+        let f = (suiteName as NSString).lastPathComponent
+        return f.hasPrefix("loupe.") && f.contains(".test.")
     }
 
     static func testBoxMeasurements() {

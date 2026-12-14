@@ -30,8 +30,14 @@ struct DocumentView: View {
                         ContentUnavailableView("Can't open this PDF", systemImage: "doc.badge.ellipsis", description: Text(e))
                     }
                 }
-                .overlay(alignment: .top) { if model.analyzing { ProgressView("Analysing inks, fonts and boxes…").controlSize(.small).padding(8).background(.regularMaterial, in: Capsule()).padding(.top, 10) } }
+                .overlay(alignment: .top) {
+                    if model.edit.inline { EditModeBar(model: model).padding(.top, 10).padding(.horizontal, 12) }
+                    else if model.analyzing { ProgressView("Analysing inks, fonts and boxes…").controlSize(.small).padding(8).background(.regularMaterial, in: Capsule()).padding(.top, 10) }
+                }
+                .overlay(alignment: .topLeading) { if model.edit.inline { SelectionBarLayer(model: model) } }
         }
+        .sheet(item: Binding(get: { model.edit.tool }, set: { model.edit.tool = $0 })) { t in EditToolSheet(model: model, tool: t) }
+        .sheet(isPresented: Binding(get: { model.edit.showCompare }, set: { model.edit.showCompare = $0 })) { EditCompareSheet(model: model) }
         .inspector(isPresented: $m.showInspector) {
             InspectorView(model: model)
                 .inspectorColumnWidth(min: 330, ideal: 370, max: 520)
@@ -41,6 +47,7 @@ struct DocumentView: View {
         .toolbar { toolbar }
         .focusedSceneValue(\.viewer, model)
         .onAppear { Automation.start(model: model) }
+        .background(WindowReader { model.attachWindow($0) })
     }
 
     private var subtitle: String {
@@ -85,6 +92,11 @@ struct DocumentView: View {
             Toggle(isOn: $m.showBoxes) { Label("Page Boxes", systemImage: "rectangle.dashed") }.help("Show page boxes")
             Toggle(isOn: $m.showBoxMeasurements) { Label("Measurements", systemImage: "ruler") }.help("Show page box measurements")
             Toggle(isOn: $m.editBoxes) { Label("Edit Boxes", systemImage: "crop") }.help("Drag box edges on the canvas")
+                .onChange(of: model.editBoxes) { _, on in if on { model.setInlineEdit(false) } }
+            Toggle(isOn: Binding(get: { model.edit.inline }, set: { model.setInlineEdit($0) })) {
+                Label("Edit Content", systemImage: model.edit.inline ? "pencil.circle.fill" : "pencil")
+            }
+            .help(model.edit.inline ? "Stop editing (Esc)" : "Edit page content: click to select, drag to move, double-click text to change it (⌥⌘E)")
             Button { model.showInspector.toggle() } label: { Label("Inspector", systemImage: "sidebar.right") }
         }
     }
