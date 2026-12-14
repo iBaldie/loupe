@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<pdfpreflight version="21.0">
+  <package>
+    <conditions/><rules/><rulesets/><fixups/><fixupsets/>
+    <actions>
+      <action>
+        <name>Sample Process Plan</name>
+        <comment>Synthetic process plan for Loupe tests</comment>
+        <flags/>
+        <actionid>plan</actionid>
+        <params/>
+      </action>
+    </actions>
+    <profiles/>
+  </package>
+</pdfpreflight>

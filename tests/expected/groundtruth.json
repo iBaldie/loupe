@@ -1,0 +1,1523 @@
+{
+ "dpi": 72,
+ "files": {
+  "sample-business-cards.pdf": {
+   "boxes": {
+    "1": {
+     "ArtBox": [
+      4.25,
+      4.25,
+      256.53,
+      148.82
+     ],
+     "BleedBox": [
+      0.0,
+      0.0,
+      260.79,
+      153.07
+     ],
+     "CropBox": [
+      0.0,
+      0.0,
+      260.79,
+      153.07
+     ],
+     "MediaBox": [
+      0.0,
+      0.0,
+      260.79,
+      153.07
+     ],
+     "TrimBox": [
+      4.25,
+      4.25,
+      256.53,
+      148.82
+     ]
+    },
+    "10": {
+     "ArtBox": [
+      4.25,
+      4.25,
+      256.53,
+      148.82
+     ],
+     "BleedBox": [
+      0.0,
+      0.0,
+      260.79,
+      153.07
+     ],
+     "CropBox": [
+      0.0,
+      0.0,
+      260.79,
+      153.07
+     ],
+     "MediaBox": [
+      0.0,
+      0.0,
+      260.79,
+      153.07
+     ],
+     "TrimBox": [
+      4.25,
+      4.25,
+      256.53,
+      148.82
+     ]
+    },
+    "11": {
+     "ArtBox": [
+      4.25,
+      4.25,
+      256.53,
+      148.82
+     ],
+     "BleedBox": [
+      0.0,
+      0.0,
+      260.79,
+      153.07
+     ],
+     "CropBox": [
+      0.0,
+      0.0,
+      260.79,
+      153.07
+     ],
+     "MediaBox": [
+      0.0,
+      0.0,
+      260.79,
+      153.07
+     ],
+     "TrimBox": [
+      4.25,
+      4.25,
+      256.53,
+      148.82
+     ]
+    },
+    "12": {
+     "ArtBox": [
+      4.25,
+      4.25,
+      256.53,
+      148.82
+     ],
+     "BleedBox": [
+      0.0,
+      0.0,
+      260.79,
+      153.07
+     ],
+     "CropBox": [
+      0.0,
+      0.0,
+      260.79,
+      153.07
+     ],
+     "MediaBox": [
+      0.0,
+      0.0,
+      260.79,
+      153.07
+     ],
+     "TrimBox": [
+      4.25,
+      4.25,
+      256.53,
+      148.82
+     ]
+    },
+    "2": {
+     "ArtBox": [
+      4.25,
+      4.25,
+      256.53,
+      148.82
+     ],
+     "BleedBox": [
+      0.0,
+      0.0,
+      260.79,
+      153.07
+     ],
+     "CropBox": [
+      0.0,
+      0.0,
+      260.79,
+      153.07
+     ],
+     "MediaBox": [
+      0.0,
+      0.0,
+      260.79,
+      153.07
+     ],
+     "TrimBox": [
+      4.25,
+      4.25,
+      256.53,
+      148.82
+     ]
+    },
+    "3": {
+     "ArtBox": [
+      4.25,
+      4.25,
+      256.53,
+      148.82
+     ],
+     "BleedBox": [
+      0.0,
+      0.0,
+      260.79,
+      153.07
+     ],
+     "CropBox": [
+      0.0,
+      0.0,
+      260.79,
+      153.07
+     ],
+     "MediaBox": [
+      0.0,
+      0.0,
+      260.79,
+      153.07
+     ],
+     "TrimBox": [
+      4.25,
+      4.25,
+      256.53,
+      148.82
+     ]
+    },
+    "4": {
+     "ArtBox": [
+      4.25,
+      4.25,
+      256.53,
+      148.82
+     ],
+     "BleedBox": [
+      0.0,
+      0.0,
+      260.79,
+      153.07
+     ],
+     "CropBox": [
+      0.0,
+      0.0,
+      260.79,
+      153.07
+     ],
+     "MediaBox": [
+      0.0,
+      0.0,
+      260.79,
+      153.07
+     ],
+     "TrimBox": [
+      4.25,
+      4.25,
+      256.53,
+      148.82
+     ]
+    },
+    "5": {
+     "ArtBox": [
+      4.25,
+      4.25,
+      256.53,
+      148.82
+     ],
+     "BleedBox": [
+      0.0,
+      0.0,
+      260.79,
+      153.07
+     ],
+     "CropBox": [
+      0.0,
+      0.0,
+      260.79,
+      153.07
+     ],
+     "MediaBox": [
+      0.0,
+      0.0,
+      260.79,
+      153.07
+     ],
+     "TrimBox": [
+      4.25,
+      4.25,
+      256.53,
+      148.82
+     ]
+    },
+    "6": {
+     "ArtBox": [
+      4.25,
+      4.25,
+      256.53,
+      148.82
+     ],
+     "BleedBox": [
+      0.0,
+      0.0,
+      260.79,
+      153.07
+     ],
+     "CropBox": [
+      0.0,
+      0.0,
+      260.79,
+      153.07
+     ],
+     "MediaBox": [
+      0.0,
+      0.0,
+      260.79,
+      153.07
+     ],
+     "TrimBox": [
+      4.25,
+      4.25,
+      256.53,
+      148.82
+     ]
+    },
+    "7": {
+     "ArtBox": [
+      4.25,
+      4.25,
+      256.53,
+      148.82
+     ],
+     "BleedBox": [
+      0.0,
+      0.0,
+      260.79,
+      153.07
+     ],
+     "CropBox": [
+      0.0,
+      0.0,
+      260.79,
+      153.07
+     ],
+     "MediaBox": [
+      0.0,
+      0.0,
+      260.79,
+      153.07
+     ],
+     "TrimBox": [
+      4.25,
+      4.25,
+      256.53,
+      148.82
+     ]
+    },
+    "8": {
+     "ArtBox": [
+      4.25,
+      4.25,
+      256.53,
+      148.82
+     ],
+     "BleedBox": [
+      0.0,
+      0.0,
+      260.79,
+      153.07
+     ],
+     "CropBox": [
+      0.0,
+      0.0,
+      260.79,
+      153.07
+     ],
+     "MediaBox": [
+      0.0,
+      0.0,
+      260.79,
+      153.07
+     ],
+     "TrimBox": [
+      4.25,
+      4.25,
+      256.53,
+      148.82
+     ]
+    },
+    "9": {
+     "ArtBox": [
+      4.25,
+      4.25,
+      256.53,
+      148.82
+     ],
+     "BleedBox": [
+      0.0,
+      0.0,
+      260.79,
+      153.07
+     ],
+     "CropBox": [
+      0.0,
+      0.0,
+      260.79,
+      153.07
+     ],
+     "MediaBox": [
+      0.0,
+      0.0,
+      260.79,
+      153.07
+     ],
+     "TrimBox": [
+      4.25,
+      4.25,
+      256.53,
+      148.82
+     ]
+    }
+   },
+   "fonts": {
+    "1": [
+     {
+      "embedded": true,
+      "name": "LPTEST+DejaVuSans",
+      "object": 20,
+      "subset": true,
+      "type": "TrueType"
+     }
+    ],
+    "10": [
+     {
+      "embedded": true,
+      "name": "LPTEST+DejaVuSans",
+      "object": 20,
+      "subset": true,
+      "type": "TrueType"
+     }
+    ],
+    "11": [
+     {
+      "embedded": true,
+      "name": "LPTEST+DejaVuSans",
+      "object": 20,
+      "subset": true,
+      "type": "TrueType"
+     }
+    ],
+    "12": [
+     {
+      "embedded": true,
+      "name": "LPTEST+DejaVuSans",
+      "object": 20,
+      "subset": true,
+      "type": "TrueType"
+     }
+    ],
+    "2": [
+     {
+      "embedded": true,
+      "name": "LPTEST+DejaVuSans",
+      "object": 20,
+      "subset": true,
+      "type": "TrueType"
+     }
+    ],
+    "3": [
+     {
+      "embedded": true,
+      "name": "LPTEST+DejaVuSans",
+      "object": 20,
+      "subset": true,
+      "type": "TrueType"
+     }
+    ],
+    "4": [
+     {
+      "embedded": true,
+      "name": "LPTEST+DejaVuSans",
+      "object": 20,
+      "subset": true,
+      "type": "TrueType"
+     }
+    ],
+    "5": [
+     {
+      "embedded": true,
+      "name": "LPTEST+DejaVuSans",
+      "object": 20,
+      "subset": true,
+      "type": "TrueType"
+     }
+    ],
+    "6": [
+     {
+      "embedded": true,
+      "name": "LPTEST+DejaVuSans",
+      "object": 20,
+      "subset": true,
+      "type": "TrueType"
+     }
+    ],
+    "7": [
+     {
+      "embedded": true,
+      "name": "LPTEST+DejaVuSans",
+      "object": 20,
+      "subset": true,
+      "type": "TrueType"
+     }
+    ],
+    "8": [
+     {
+      "embedded": true,
+      "name": "LPTEST+DejaVuSans",
+      "object": 20,
+      "subset": true,
+      "type": "TrueType"
+     }
+    ],
+    "9": [
+     {
+      "embedded": true,
+      "name": "LPTEST+DejaVuSans",
+      "object": 20,
+      "subset": true,
+      "type": "TrueType"
+     }
+    ]
+   },
+   "hairlines": {},
+   "images": [],
+   "meta": {
+    "outputIntents": [],
+    "pages": 12,
+    "pdfVersion": "1.4",
+    "pdfx": ""
+   },
+   "richBlack": {},
+   "separations": {
+    "1": {
+     "coverage": {
+      "Black": 1.8045920829181785,
+      "Cyan": 2.43086680651995,
+      "Magenta": 2.761147622623204,
+      "Orange": 19.607843137254903,
+      "Violet": 3.58779332235592,
+      "Yellow": 0.0
+     },
+     "interiorCoverage": {
+      "Black": 1.8492111665755682,
+      "Cyan": 2.489317304004614,
+      "Magenta": 2.82753976378785,
+      "Orange": 19.205298013245034,
+      "Violet": 3.6740622631310336,
+      "Yellow": 0.0
+     },
+     "interiorTacMax": 174.90196078431373,
+     "samples": [
+      {
+       "inks": {
+        "Black": 0.0,
+        "Cyan": 72.16,
+        "Magenta": 81.96,
+        "Orange": 0.0,
+        "Violet": 20.78,
+        "Yellow": 0.0
+       },
+       "x": 198,
+       "y": 15
+      },
+      {
+       "inks": {
+        "Black": 0.0,
+        "Cyan": 0.0,
+        "Magenta": 0.0,
+        "Orange": 100.0,
+        "Violet": 0.0,
+        "Yellow": 0.0
+       },
+       "x": 2,
+       "y": 125
+      },
+      {
+       "inks": {
+        "Black": 0.0,
+        "Cyan": 72.16,
+        "Magenta": 81.96,
+        "Orange": 0.0,
+        "Violet": 20.78,
+        "Yellow": 0.0
+       },
+       "x": 198,
+       "y": 15
+      },
+      {
+       "inks": {
+        "Black": 0.0,
+        "Cyan": 0.0,
+        "Magenta": 0.0,
+        "Orange": 0.0,
+        "Violet": 100.0,
+        "Yellow": 0.0
+       },
+       "x": 206,
+       "y": 23
+      }
+     ],
+     "tacMax": 174.90196078431373,
+     "tacOverPct300": 0.0
+    },
+    "10": {
+     "coverage": {
+      "Black": 0.7673315411175656,
+      "Cyan": 0.0,
+      "Magenta": 0.0,
+      "Orange": 5.775195984434042,
+      "Violet": 93.4574724744484,
+      "Yellow": 0.0
+     },
+     "interiorCoverage": {
+      "Black": 0.7864376820084775,
+      "Cyan": 0.0,
+      "Magenta": 0.0,
+      "Orange": 5.914061296781148,
+      "Violet": 93.30059823097574,
+      "Yellow": 0.0
+     },
+     "interiorTacMax": 100.3921568627451,
+     "samples": [
+      {
+       "inks": {
+        "Black": 0.0,
+        "Cyan": 0.0,
+        "Magenta": 0.0,
+        "Orange": 100.0,
+        "Violet": 0.0,
+        "Yellow": 0.0
+       },
+       "x": 100,
+       "y": 59
+      },
+      {
+       "inks": {
+        "Black": 0.0,
+        "Cyan": 0.0,
+        "Magenta": 0.0,
+        "Orange": 0.0,
+        "Violet": 100.0,
+        "Yellow": 0.0
+       },
+       "x": 2,
+       "y": 2
+      }
+     ],
+     "tacMax": 100.3921568627451,
+     "tacOverPct300": 0.0
+    },
+    "11": {
+     "coverage": {
+      "Black": 1.8045920829181785,
+      "Cyan": 2.43086680651995,
+      "Magenta": 2.761147622623204,
+      "Orange": 19.607843137254903,
+      "Violet": 3.58779332235592,
+      "Yellow": 0.0
+     },
+     "interiorCoverage": {
+      "Black": 1.8492111665755682,
+      "Cyan": 2.489317304004614,
+      "Magenta": 2.82753976378785,
+      "Orange": 19.205298013245034,
+      "Violet": 3.6740622631310336,
+      "Yellow": 0.0
+     },
+     "interiorTacMax": 174.90196078431373,
+     "samples": [
+      {
+       "inks": {
+        "Black": 0.0,
+        "Cyan": 72.16,
+        "Magenta": 81.96,
+        "Orange": 0.0,
+        "Violet": 20.78,
+        "Yellow": 0.0
+       },
+       "x": 198,
+       "y": 15
+      },
+      {
+       "inks": {
+        "Black": 0.0,
+        "Cyan": 0.0,
+        "Magenta": 0.0,
+        "Orange": 0.0,
+        "Violet": 100.0,
+        "Yellow": 0.0
+       },
+       "x": 206,
+       "y": 23
+      },
+      {
+       "inks": {
+        "Black": 0.0,
+        "Cyan": 0.0,
+        "Magenta": 0.0,
+        "Orange": 100.0,
+        "Violet": 0.0,
+        "Yellow": 0.0
+       },
+       "x": 2,
+       "y": 125
+      },
+      {
+       "inks": {
+        "Black": 0.0,
+        "Cyan": 72.16,
+        "Magenta": 81.96,
+        "Orange": 0.0,
+        "Violet": 20.78,
+        "Yellow": 0.0
+       },
+       "x": 198,
+       "y": 15
+      }
+     ],
+     "tacMax": 174.90196078431373,
+     "tacOverPct300": 0.0
+    },
+    "12": {
+     "coverage": {
+      "Black": 0.7673315411175656,
+      "Cyan": 0.0,
+      "Magenta": 0.0,
+      "Orange": 5.775195984434042,
+      "Violet": 93.4574724744484,
+      "Yellow": 0.0
+     },
+     "interiorCoverage": {
+      "Black": 0.7864376820084775,
+      "Cyan": 0.0,
+      "Magenta": 0.0,
+      "Orange": 5.914061296781148,
+      "Violet": 93.30059823097574,
+      "Yellow": 0.0
+     },
+     "interiorTacMax": 100.3921568627451,
+     "samples": [
+      {
+       "inks": {
+        "Black": 0.0,
+        "Cyan": 0.0,
+        "Magenta": 0.0,
+        "Orange": 100.0,
+        "Violet": 0.0,
+        "Yellow": 0.0
+       },
+       "x": 100,
+       "y": 59
+      },
+      {
+       "inks": {
+        "Black": 0.0,
+        "Cyan": 0.0,
+        "Magenta": 0.0,
+        "Orange": 0.0,
+        "Violet": 100.0,
+        "Yellow": 0.0
+       },
+       "x": 2,
+       "y": 2
+      }
+     ],
+     "tacMax": 100.3921568627451,
+     "tacOverPct300": 0.0
+    },
+    "2": {
+     "coverage": {
+      "Black": 0.7673315411175656,
+      "Cyan": 0.0,
+      "Magenta": 0.0,
+      "Orange": 5.775195984434042,
+      "Violet": 93.4574724744484,
+      "Yellow": 0.0
+     },
+     "interiorCoverage": {
+      "Black": 0.7864376820084775,
+      "Cyan": 0.0,
+      "Magenta": 0.0,
+      "Orange": 5.914061296781148,
+      "Violet": 93.30059823097574,
+      "Yellow": 0.0
+     },
+     "interiorTacMax": 100.3921568627451,
+     "samples": [
+      {
+       "inks": {
+        "Black": 0.0,
+        "Cyan": 0.0,
+        "Magenta": 0.0,
+        "Orange": 100.0,
+        "Violet": 0.0,
+        "Yellow": 0.0
+       },
+       "x": 100,
+       "y": 59
+      },
+      {
+       "inks": {
+        "Black": 0.0,
+        "Cyan": 0.0,
+        "Magenta": 0.0,
+        "Orange": 0.0,
+        "Violet": 100.0,
+        "Yellow": 0.0
+       },
+       "x": 2,
+       "y": 2
+      }
+     ],
+     "tacMax": 100.3921568627451,
+     "tacOverPct300": 0.0
+    },
+    "3": {
+     "coverage": {
+      "Black": 1.8045920829181785,
+      "Cyan": 2.43086680651995,
+      "Magenta": 2.761147622623204,
+      "Orange": 19.607843137254903,
+      "Violet": 3.58779332235592,
+      "Yellow": 0.0
+     },
+     "interiorCoverage": {
+      "Black": 1.8492111665755682,
+      "Cyan": 2.489317304004614,
+      "Magenta": 2.82753976378785,
+      "Orange": 19.205298013245034,
+      "Violet": 3.6740622631310336,
+      "Yellow": 0.0
+     },
+     "interiorTacMax": 174.90196078431373,
+     "samples": [
+      {
+       "inks": {
+        "Black": 0.0,
+        "Cyan": 0.0,
+        "Magenta": 0.0,
+        "Orange": 100.0,
+        "Violet": 0.0,
+        "Yellow": 0.0
+       },
+       "x": 2,
+       "y": 125
+      },
+      {
+       "inks": {
+        "Black": 0.0,
+        "Cyan": 72.16,
+        "Magenta": 81.96,
+        "Orange": 0.0,
+        "Violet": 20.78,
+        "Yellow": 0.0
+       },
+       "x": 198,
+       "y": 15
+      },
+      {
+       "inks": {
+        "Black": 0.0,
+        "Cyan": 72.16,
+        "Magenta": 81.96,
+        "Orange": 0.0,
+        "Violet": 20.78,
+        "Yellow": 0.0
+       },
+       "x": 198,
+       "y": 15
+      },
+      {
+       "inks": {
+        "Black": 0.0,
+        "Cyan": 0.0,
+        "Magenta": 0.0,
+        "Orange": 0.0,
+        "Violet": 100.0,
+        "Yellow": 0.0
+       },
+       "x": 206,
+       "y": 23
+      }
+     ],
+     "tacMax": 174.90196078431373,
+     "tacOverPct300": 0.0
+    },
+    "4": {
+     "coverage": {
+      "Black": 0.7673315411175656,
+      "Cyan": 0.0,
+      "Magenta": 0.0,
+      "Orange": 5.775195984434042,
+      "Violet": 93.4574724744484,
+      "Yellow": 0.0
+     },
+     "interiorCoverage": {
+      "Black": 0.7864376820084775,
+      "Cyan": 0.0,
+      "Magenta": 0.0,
+      "Orange": 5.914061296781148,
+      "Violet": 93.30059823097574,
+      "Yellow": 0.0
+     },
+     "interiorTacMax": 100.3921568627451,
+     "samples": [
+      {
+       "inks": {
+        "Black": 0.0,
+        "Cyan": 0.0,
+        "Magenta": 0.0,
+        "Orange": 0.0,
+        "Violet": 100.0,
+        "Yellow": 0.0
+       },
+       "x": 2,
+       "y": 2
+      },
+      {
+       "inks": {
+        "Black": 0.0,
+        "Cyan": 0.0,
+        "Magenta": 0.0,
+        "Orange": 100.0,
+        "Violet": 0.0,
+        "Yellow": 0.0
+       },
+       "x": 100,
+       "y": 59
+      }
+     ],
+     "tacMax": 100.3921568627451,
+     "tacOverPct300": 0.0
+    },
+    "5": {
+     "coverage": {
+      "Black": 1.8045920829181785,
+      "Cyan": 2.43086680651995,
+      "Magenta": 2.761147622623204,
+      "Orange": 19.607843137254903,
+      "Violet": 3.58779332235592,
+      "Yellow": 0.0
+     },
+     "interiorCoverage": {
+      "Black": 1.8492111665755682,
+      "Cyan": 2.489317304004614,
+      "Magenta": 2.82753976378785,
+      "Orange": 19.205298013245034,
+      "Violet": 3.6740622631310336,
+      "Yellow": 0.0
+     },
+     "interiorTacMax": 174.90196078431373,
+     "samples": [
+      {
+       "inks": {
+        "Black": 0.0,
+        "Cyan": 72.16,
+        "Magenta": 81.96,
+        "Orange": 0.0,
+        "Violet": 20.78,
+        "Yellow": 0.0
+       },
+       "x": 198,
+       "y": 15
+      },
+      {
+       "inks": {
+        "Black": 0.0,
+        "Cyan": 0.0,
+        "Magenta": 0.0,
+        "Orange": 0.0,
+        "Violet": 100.0,
+        "Yellow": 0.0
+       },
+       "x": 206,
+       "y": 23
+      },
+      {
+       "inks": {
+        "Black": 0.0,
+        "Cyan": 72.16,
+        "Magenta": 81.96,
+        "Orange": 0.0,
+        "Violet": 20.78,
+        "Yellow": 0.0
+       },
+       "x": 198,
+       "y": 15
+      },
+      {
+       "inks": {
+        "Black": 0.0,
+        "Cyan": 0.0,
+        "Magenta": 0.0,
+        "Orange": 100.0,
+        "Violet": 0.0,
+        "Yellow": 0.0
+       },
+       "x": 2,
+       "y": 125
+      }
+     ],
+     "tacMax": 174.90196078431373,
+     "tacOverPct300": 0.0
+    },
+    "6": {
+     "coverage": {
+      "Black": 0.7673315411175656,
+      "Cyan": 0.0,
+      "Magenta": 0.0,
+      "Orange": 5.775195984434042,
+      "Violet": 93.4574724744484,
+      "Yellow": 0.0
+     },
+     "interiorCoverage": {
+      "Black": 0.7864376820084775,
+      "Cyan": 0.0,
+      "Magenta": 0.0,
+      "Orange": 5.914061296781148,
+      "Violet": 93.30059823097574,
+      "Yellow": 0.0
+     },
+     "interiorTacMax": 100.3921568627451,
+     "samples": [
+      {
+       "inks": {
+        "Black": 0.0,
+        "Cyan": 0.0,
+        "Magenta": 0.0,
+        "Orange": 0.0,
+        "Violet": 100.0,
+        "Yellow": 0.0
+       },
+       "x": 2,
+       "y": 2
+      },
+      {
+       "inks": {
+        "Black": 0.0,
+        "Cyan": 0.0,
+        "Magenta": 0.0,
+        "Orange": 100.0,
+        "Violet": 0.0,
+        "Yellow": 0.0
+       },
+       "x": 100,
+       "y": 59
+      }
+     ],
+     "tacMax": 100.3921568627451,
+     "tacOverPct300": 0.0
+    },
+    "7": {
+     "coverage": {
+      "Black": 1.8045920829181785,
+      "Cyan": 2.43086680651995,
+      "Magenta": 2.761147622623204,
+      "Orange": 19.607843137254903,
+      "Violet": 3.58779332235592,
+      "Yellow": 0.0
+     },
+     "interiorCoverage": {
+      "Black": 1.8492111665755682,
+      "Cyan": 2.489317304004614,
+      "Magenta": 2.82753976378785,
+      "Orange": 19.205298013245034,
+      "Violet": 3.6740622631310336,
+      "Yellow": 0.0
+     },
+     "interiorTacMax": 174.90196078431373,
+     "samples": [
+      {
+       "inks": {
+        "Black": 0.0,
+        "Cyan": 0.0,
+        "Magenta": 0.0,
+        "Orange": 0.0,
+        "Violet": 100.0,
+        "Yellow": 0.0
+       },
+       "x": 206,
+       "y": 23
+      },
+      {
+       "inks": {
+        "Black": 0.0,
+        "Cyan": 72.16,
+        "Magenta": 81.96,
+        "Orange": 0.0,
+        "Violet": 20.78,
+        "Yellow": 0.0
+       },
+       "x": 198,
+       "y": 15
+      },
+      {
+       "inks": {
+        "Black": 0.0,
+        "Cyan": 0.0,
+        "Magenta": 0.0,
+        "Orange": 100.0,
+        "Violet": 0.0,
+        "Yellow": 0.0
+       },
+       "x": 2,
+       "y": 125
+      },
+      {
+       "inks": {
+        "Black": 0.0,
+        "Cyan": 72.16,
+        "Magenta": 81.96,
+        "Orange": 0.0,
+        "Violet": 20.78,
+        "Yellow": 0.0
+       },
+       "x": 198,
+       "y": 15
+      }
+     ],
+     "tacMax": 174.90196078431373,
+     "tacOverPct300": 0.0
+    },
+    "8": {
+     "coverage": {
+      "Black": 0.7673315411175656,
+      "Cyan": 0.0,
+      "Magenta": 0.0,
+      "Orange": 5.775195984434042,
+      "Violet": 93.4574724744484,
+      "Yellow": 0.0
+     },
+     "interiorCoverage": {
+      "Black": 0.7864376820084775,
+      "Cyan": 0.0,
+      "Magenta": 0.0,
+      "Orange": 5.914061296781148,
+      "Violet": 93.30059823097574,
+      "Yellow": 0.0
+     },
+     "interiorTacMax": 100.3921568627451,
+     "samples": [
+      {
+       "inks": {
+        "Black": 0.0,
+        "Cyan": 0.0,
+        "Magenta": 0.0,
+        "Orange": 0.0,
+        "Violet": 100.0,
+        "Yellow": 0.0
+       },
+       "x": 2,
+       "y": 2
+      },
+      {
+       "inks": {
+        "Black": 0.0,
+        "Cyan": 0.0,
+        "Magenta": 0.0,
+        "Orange": 100.0,
+        "Violet": 0.0,
+        "Yellow": 0.0
+       },
+       "x": 100,
+       "y": 59
+      }
+     ],
+     "tacMax": 100.3921568627451,
+     "tacOverPct300": 0.0
+    },
+    "9": {
+     "coverage": {
+      "Black": 1.8045920829181785,
+      "Cyan": 2.43086680651995,
+      "Magenta": 2.761147622623204,
+      "Orange": 19.607843137254903,
+      "Violet": 3.58779332235592,
+      "Yellow": 0.0
+     },
+     "interiorCoverage": {
+      "Black": 1.8492111665755682,
+      "Cyan": 2.489317304004614,
+      "Magenta": 2.82753976378785,
+      "Orange": 19.205298013245034,
+      "Violet": 3.6740622631310336,
+      "Yellow": 0.0
+     },
+     "interiorTacMax": 174.90196078431373,
+     "samples": [
+      {
+       "inks": {
+        "Black": 0.0,
+        "Cyan": 72.16,
+        "Magenta": 81.96,
+        "Orange": 0.0,
+        "Violet": 20.78,
+        "Yellow": 0.0
+       },
+       "x": 198,
+       "y": 15
+      },
+      {
+       "inks": {
+        "Black": 0.0,
+        "Cyan": 0.0,
+        "Magenta": 0.0,
+        "Orange": 0.0,
+        "Violet": 100.0,
+        "Yellow": 0.0
+       },
+       "x": 206,
+       "y": 23
+      },
+      {
+       "inks": {
+        "Black": 0.0,
+        "Cyan": 72.16,
+        "Magenta": 81.96,
+        "Orange": 0.0,
+        "Violet": 20.78,
+        "Yellow": 0.0
+       },
+       "x": 198,
+       "y": 15
+      },
+      {
+       "inks": {
+        "Black": 0.0,
+        "Cyan": 0.0,
+        "Magenta": 0.0,
+        "Orange": 100.0,
+        "Violet": 0.0,
+        "Yellow": 0.0
+       },
+       "x": 2,
+       "y": 125
+      }
+     ],
+     "tacMax": 174.90196078431373,
+     "tacOverPct300": 0.0
+    }
+   },
+   "spots": {
+    "Orange": [
+     0.0,
+     42.0569,
+     93.3593,
+     0.0
+    ],
+    "Violet": [
+     24.6311,
+     55.1232,
+     0.0,
+     0.0
+    ]
+   }
+  },
+  "synthetic-preflight.pdf": {
+   "boxes": {
+    "1": {
+     "ArtBox": [
+      0.0,
+      0.0,
+      320.0,
+      440.0
+     ],
+     "BleedBox": [
+      9.0,
+      9.0,
+      311.0,
+      431.0
+     ],
+     "CropBox": [
+      0.0,
+      0.0,
+      320.0,
+      440.0
+     ],
+     "MediaBox": [
+      0.0,
+      0.0,
+      320.0,
+      440.0
+     ],
+     "TrimBox": [
+      10.0,
+      10.0,
+      310.0,
+      430.0
+     ]
+    },
+    "2": {
+     "ArtBox": [
+      0.0,
+      0.0,
+      320.0,
+      440.0
+     ],
+     "BleedBox": [
+      9.0,
+      9.0,
+      311.0,
+      431.0
+     ],
+     "CropBox": [
+      0.0,
+      0.0,
+      320.0,
+      440.0
+     ],
+     "MediaBox": [
+      0.0,
+      0.0,
+      320.0,
+      440.0
+     ],
+     "TrimBox": [
+      0.0,
+      0.0,
+      320.0,
+      440.0
+     ]
+    }
+   },
+   "fonts": {
+    "1": [
+     {
+      "embedded": false,
+      "name": "Helvetica",
+      "object": 5,
+      "subset": false,
+      "type": "Type 1"
+     }
+    ],
+    "2": []
+   },
+   "hairlines": {
+    "1": 2,
+    "2": 0
+   },
+   "images": [
+    {
+     "bpc": 8,
+     "color": "cmyk",
+     "height": 200,
+     "page": 1,
+     "ppiX": 300.0,
+     "ppiY": 300.0,
+     "type": "image",
+     "width": 300
+    },
+    {
+     "bpc": 8,
+     "color": "rgb",
+     "height": 100,
+     "page": 1,
+     "ppiX": 50.0,
+     "ppiY": 50.0,
+     "type": "image",
+     "width": 100
+    },
+    {
+     "bpc": 8,
+     "color": "gray",
+     "height": 150,
+     "page": 1,
+     "ppiX": 150.0,
+     "ppiY": 150.0,
+     "type": "image",
+     "width": 150
+    }
+   ],
+   "meta": {
+    "outputIntents": [
+     {
+      "identifier": "FOGRA39",
+      "subtype": "GTS_PDFX"
+     }
+    ],
+    "pages": 2,
+    "pdfVersion": "1.6",
+    "pdfx": "PDF/X-4"
+   },
+   "overprint": {
+    "1": 1,
+    "2": 0
+   },
+   "richBlack": {
+    "1": 3,
+    "2": 0
+   },
+   "separations": {
+    "1": {
+     "coverage": {
+      "Black": 6.496862640652852,
+      "Cyan": 17.86623878954991,
+      "Magenta": 8.488978247549019,
+      "PANTONE 185 C": 5.113636363636363,
+      "Yellow": 10.618568265374332
+     },
+     "interiorCoverage": {
+      "Black": 6.568644344099317,
+      "Cyan": 18.011826309456037,
+      "Magenta": 8.581504512433616,
+      "PANTONE 185 C": 5.169294391315585,
+      "Yellow": 10.657978535603094
+     },
+     "interiorTacMax": 400.0,
+     "samples": [
+      {
+       "inks": {
+        "Black": 0.0,
+        "Cyan": 0.0,
+        "Magenta": 0.0,
+        "PANTONE 185 C": 100.0,
+        "Yellow": 0.0
+       },
+       "x": 82,
+       "y": 262
+      },
+      {
+       "inks": {
+        "Black": 100.0,
+        "Cyan": 100.0,
+        "Magenta": 100.0,
+        "PANTONE 185 C": 0.0,
+        "Yellow": 100.0
+       },
+       "x": 222,
+       "y": 202
+      },
+      {
+       "inks": {
+        "Black": 100.0,
+        "Cyan": 100.0,
+        "Magenta": 100.0,
+        "PANTONE 185 C": 0.0,
+        "Yellow": 100.0
+       },
+       "x": 222,
+       "y": 202
+      },
+      {
+       "inks": {
+        "Black": 100.0,
+        "Cyan": 100.0,
+        "Magenta": 100.0,
+        "PANTONE 185 C": 0.0,
+        "Yellow": 100.0
+       },
+       "x": 222,
+       "y": 202
+      },
+      {
+       "inks": {
+        "Black": 100.0,
+        "Cyan": 60.0,
+        "Magenta": 40.0,
+        "PANTONE 185 C": 0.0,
+        "Yellow": 40.0
+       },
+       "x": 22,
+       "y": 202
+      },
+      {
+       "inks": {
+        "Black": 0.0,
+        "Cyan": 100.0,
+        "Magenta": 0.0,
+        "PANTONE 185 C": 100.0,
+        "Yellow": 0.0
+       },
+       "label": "overprint overlap",
+       "x": 110,
+       "y": 290
+      }
+     ],
+     "tacMax": 400.0,
+     "tacOverPct300": 1.7045454545454544
+    },
+    "2": {
+     "coverage": {
+      "Black": 18.288770053475933,
+      "Cyan": 0.0,
+      "Magenta": 0.0,
+      "Orange": 61.36363636363637,
+      "Yellow": 0.0
+     },
+     "interiorCoverage": {
+      "Black": 18.48782935246986,
+      "Cyan": 0.0,
+      "Magenta": 0.0,
+      "Orange": 62.03153269578703,
+      "Yellow": 0.0
+     },
+     "interiorTacMax": 129.80392156862746,
+     "samples": [
+      {
+       "inks": {
+        "Black": 29.8,
+        "Cyan": 0.0,
+        "Magenta": 0.0,
+        "Orange": 100.0,
+        "Yellow": 0.0
+       },
+       "x": 42,
+       "y": 42
+      },
+      {
+       "inks": {
+        "Black": 29.8,
+        "Cyan": 0.0,
+        "Magenta": 0.0,
+        "Orange": 100.0,
+        "Yellow": 0.0
+       },
+       "x": 42,
+       "y": 42
+      }
+     ],
+     "tacMax": 129.80392156862746,
+     "tacOverPct300": 0.0
+    }
+   },
+   "spots": {
+    "Orange": [
+     0.0,
+     42.0,
+     93.0,
+     0.0
+    ],
+    "PANTONE 185 C": [
+     0.0,
+     91.0,
+     76.0,
+     0.0
+    ]
+   }
+  }
+ },
+ "generatedWith": {
+  "gs": "10.05.1",
+  "pikepdf": "10.18.2",
+  "poppler": "poppler-utils"
+ }
+}

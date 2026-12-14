@@ -1,0 +1,97 @@
+{
+  "doc": {
+    "currPage": 1,
+    "documentFileName": "sample-spot-input.pdf",
+    "numPages": 1
+  },
+  "env": {
+    "homedir": "/Users/test",
+    "language": "en",
+    "os": "macOS",
+    "platform": "Macintosh",
+    "product": "callas pdfToolbox Server",
+    "user": "test",
+    "version": "16.2 (672)"
+  },
+  "result": {
+    "checks": [],
+    "comment": "Generated Loupe test fixture: checks for the spot colours Cyan Spot and Magenta Spot, marks and converts them, then embeds an output intent.",
+    "fixups": [
+      {
+        "name": "Convert Cyan Spot and Magenta Spot to CMYK",
+        "numFailed": 0,
+        "numSucceeded": 2
+      }
+    ],
+    "numErrors": 0,
+    "numInfos": 0,
+    "numWarnings": 0,
+    "processplan": "Sample Spot Preflight Plan",
+    "profile": "Sample Spot Preflight Plan",
+    "reports": [],
+    "resultFiles": [],
+    "retCode": 5
+  },
+  "settings": {
+    "allchecks": false,
+    "compact": false
+  },
+  "steps": [
+    {
+      "comment": "Sample Spot Preflight Plan",
+      "duration": 0.01,
+      "name": "Sample Spot Preflight Plan",
+      "retCode": 0,
+      "type": "processplan"
+    },
+    {
+      "comment": "Object uses spot colour Cyan Spot or Magenta Spot",
+      "duration": 0.01,
+      "name": "Object uses spot colour Cyan Spot or Magenta Spot",
+      "retCode": 3,
+      "type": "check"
+    },
+    {
+      "comment": "Sample 1 - Mark spot areas",
+      "duration": 0.01,
+      "name": "Sample 1 - Mark spot areas",
+      "retCode": 5,
+      "type": "profile"
+    },
+    {
+      "comment": "Add crop marks",
+      "duration": 0.01,
+      "name": "Add crop marks",
+      "retCode": 0,
+      "type": "fixup"
+    },
+    {
+      "comment": "Sample 2 - Convert spots to CMYK",
+      "duration": 0.01,
+      "name": "Sample 2 - Convert spots to CMYK",
+      "retCode": 5,
+      "type": "profile"
+    },
+    {
+      "comment": "Page uses RGB colour",
+      "duration": 0.01,
+      "name": "Page uses RGB colour",
+      "retCode": 5,
+      "type": "check"
+    },
+    {
+      "comment": "Convert RGB objects to CMYK",
+      "duration": 0.01,
+      "name": "Convert RGB objects to CMYK",
+      "retCode": 0,
+      "type": "fixup"
+    },
+    {
+      "comment": "Sample 3 - Embed output intent",
+      "duration": 0.01,
+      "name": "Sample 3 - Embed output intent",
+      "retCode": 5,
+      "type": "profile"
+    }
+  ]
+}

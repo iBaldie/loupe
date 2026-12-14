@@ -1,0 +1,8 @@
+.build/
+dist-release/
+*.app
+tmp/
+.DS_Store
+release/*.dmg
+shots-private/
+__pycache__/

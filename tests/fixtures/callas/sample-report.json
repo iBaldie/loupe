@@ -1,0 +1,22 @@
+{
+  "env": { "product": "callas pdfToolbox Server", "version": "16.2 (672)" },
+  "result": {
+    "profile": "Sample Check",
+    "retCode": 8,
+    "checks": [
+      { "id": "R-a", "name": "Bleed is smaller than 3 mm", "severity": 2, "comment": "Trim-to-bleed distance is only 1.50 mm.",
+        "numHits": 1, "pageNumbers": [1],
+        "hits": [ { "llx": 0, "lly": 0, "urx": 260.79, "ury": 153.07, "type": "XObj" } ] },
+      { "id": "R-b", "name": "Hairline below 0.25 pt", "severity": 3, "comment": "A stroke thinner than 0.25 pt was found.",
+        "numHits": 1, "pageNumbers": [1],
+        "hits": [ { "llx": 40, "lly": 60, "urx": 120, "ury": 90, "type": "Stroke" } ] },
+      { "id": "R-c", "name": "Document uses spot colour Violet", "severity": 1, "comment": "Violet is present on this page.",
+        "numHits": 1, "pageNumbers": [1],
+        "hits": [ { "llx": 20, "lly": 30, "urx": 240, "ury": 140, "type": "Fill" } ] }
+    ],
+    "fixups": [
+      { "id": "F-a", "name": "Set minimum line width to 0.25 pt", "numSucceeded": 12, "numFailed": 0 },
+      { "id": "F-b", "name": "Discard halftone information", "numSucceeded": 0, "numFailed": 0 }
+    ]
+  }
+}

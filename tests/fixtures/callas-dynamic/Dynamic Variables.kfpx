@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Structure copied from a real pdfToolbox 16 dynamic profile (names changed). -->
+<callas_pdftoolbox>
+<pdfpreflight version="16.0.1">
+<profiles><profile><name>Dynamic Sample</name><comment>Uses variables</comment><rulesets></rulesets></profile></profiles>
+<variables>
+<variable><name>Template Number</name><comment>Pick the machine template</comment><flags edit="1" visible="1"></flags><varkey>tpl</varkey><varvalue></varvalue><varlistvalues varval_type="2" varval_flags="0"><varlistvalue>100</varlistvalue><varlistvalue>101</varlistvalue><varlistvalue>102</varlistvalue></varlistvalues></variable>
+<variable><name>Rotate Odd Pages:</name><comment></comment><flags edit="1" visible="1"></flags><varkey>rot_odd</varkey><varvalue>270</varvalue><varlistvalues varval_type="0" varval_flags="0"></varlistvalues></variable>
+<variable><name>Overlay File</name><comment></comment><flags edit="1" visible="1"></flags><varkey>overlay</varkey><varvalue>250.pdf</varvalue></variable>
+<variable><name>Tag Side</name><comment></comment><flags edit="1" visible="1"></flags><varkey>tag_side</varkey><varvalue>1</varvalue></variable>
+<variable><name>Enabled</name><comment></comment><flags edit="1" visible="1"></flags><varkey>on</varkey><varvalue>true</varvalue></variable>
+<variable><name>Duplo Data:</name><comment></comment><flags edit="1" visible="1"></flags><varkey>computed_one</varkey><varvalue></varvalue><varscript>app.vars.x = 1;</varscript></variable>
+<variable><name>Hidden</name><comment></comment><flags edit="1" visible="0"></flags><varkey>hidden_one</varkey><varvalue>x</varvalue></variable>
+<variable><name>Locked</name><comment></comment><flags edit="0" visible="1"></flags><varkey>locked_one</varkey><varvalue>y</varvalue></variable>
+<variable><name>Overlay File</name><comment>duplicate key is ignored</comment><flags edit="1" visible="1"></flags><varkey>overlay</varkey><varvalue>dup</varvalue></variable>
+<variable><id1>V1</id1></variable>
+</variables>
+</pdfpreflight>
+</callas_pdftoolbox>

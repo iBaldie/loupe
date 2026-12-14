@@ -1,0 +1,100 @@
+#!/bin/bash
+# Fake callas pdfToolbox CLI for Loupe tests. Speaks the official flag syntax
+# (--report=TYPE,TRIGGER,PATH= --outputfile= --licenseserver= --lsmessage= --lsdev
+#  and the alternate --licenseserver --servers=host:port form)
+# and writes a sample report in the documented XML (pi4) and JSON (JS-object) forms.
+# It never overwrites the input: it only writes --outputfile.
+# Test hooks (all optional):
+#   LOUPE_FAKE_LOG=file         append the received argument list, one line per run
+#   LOUPE_FAKE_PPVCLI=ppvcli    for profiles whose file name contains "Fixup", really change the PDF
+#                               (crop every page to its TrimBox) so before/after differs
+#   LOUPE_FAKE_NOLICENSE=1      behave like an unlicensed CLI unless a licence-server flag is given
+#   LOUPE_FAKE_NOOUT=1          write the report but no output PDF (a report-only check)
+#   LOUPE_FAKE_HELP_STYLE=servers   --help documents the --licenseserver --servers= form
+set -e
+[ -n "$LOUPE_FAKE_LOG" ] && echo "$*" >> "$LOUPE_FAKE_LOG"
+if [ "${1:-}" = "--version" ]; then
+  echo "pdfToolbox 17.1.692"
+  exit 0
+fi
+if [ "${1:-}" = "--help" ]; then
+  if [ "${LOUPE_FAKE_HELP_STYLE:-}" = "servers" ]; then
+    printf '%s
+' "      --licenseserver             Use a callas license server"                   "                                  Syntax: --licenseserver --servers=<IP Address>:<PORT>"
+  else
+    printf '%s
+' "      --licenseserver             Use a callas license server instead of local license"                   "                                  Syntax: --licenseserver=<IP Adress>:<PORT>"
+  fi
+  exit 0
+fi
+XML=""; JSON=""; OUT=""; PROFILE=""; INPUT=""; LS=""; QUICK=""
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --licenseserver=*) LS=${1#--licenseserver=} ;;
+    --licenseserver)
+      shift
+      case "${1:-}" in
+        --servers=*) LS=${1#--servers=} ;;
+        *) LS=${1:-} ;;
+      esac
+      ;;
+    --servers=*) LS=${1#--servers=} ;;
+    --lsmessage=*|--lsdev) ;;
+    --quickpdfinfo) QUICK=1 ;;
+    --report=*)
+      spec=${1#--report=}
+      path=${spec##*PATH=}
+      type=${spec%%,*}
+      case "$type" in
+        XML|xml) XML=$path ;;
+        JSON|json|JSONV2|jsonv2) JSON=$path ;;
+      esac
+      ;;
+    --outputfile=*) OUT=${1#--outputfile=} ;;
+    --outputfolder=*) ;;
+    --*) ;;
+    *)
+      if [ -z "$PROFILE" ]; then PROFILE=$1
+      elif [ -z "$INPUT" ]; then INPUT=$1
+      fi
+      ;;
+  esac
+  shift
+done
+HERE=$(cd "$(dirname "$0")" && pwd)
+if [ "$LOUPE_FAKE_NOLICENSE" = "1" ] && [ -z "$LS" ]; then
+  echo "pdfToolbox: no valid license found. Please activate the software (--keycode / --activate)." >&2
+  exit 100
+fi
+if [ -n "$QUICK" ]; then
+  echo "File: $PROFILE"; echo "Pages: 1"; echo "PDF version: 1.4"
+  exit 0
+fi
+if [ -n "$XML" ]; then
+  mkdir -p "$(dirname "$XML")"
+  PNAME=$(basename "$PROFILE"); PNAME=${PNAME%.kfpx}
+  if [ -f "$HERE/sample-report.xml" ]; then sed "s|<profile_name>[^<]*</profile_name>|<profile_name>$PNAME</profile_name>|" "$HERE/sample-report.xml" > "$XML"
+  else echo "<report xmlns=\"http://www.callassoftware.com/namespace/pi4\"/>" > "$XML"
+  fi
+fi
+if [ -n "$JSON" ]; then
+  mkdir -p "$(dirname "$JSON")"
+  if [ -f "$HERE/sample-report.json" ]; then cp "$HERE/sample-report.json" "$JSON"
+  else echo '{"result":{"checks":[]}}' > "$JSON"
+  fi
+fi
+if [ -n "$OUT" ] && [ "$LOUPE_FAKE_NOOUT" != "1" ]; then
+  mkdir -p "$(dirname "$OUT")"
+  if [ -n "$INPUT" ] && [ -f "$INPUT" ]; then
+    case "$PROFILE" in
+      *Fixup*)
+        if [ -n "$LOUPE_FAKE_PPVCLI" ]; then
+          "$LOUPE_FAKE_PPVCLI" set-box "$INPUT" "$OUT" all CropBox 4.25 4.25 256.53 148.82 >/dev/null
+        else cp "$INPUT" "$OUT"; fi ;;
+      *) cp "$INPUT" "$OUT" ;;
+    esac
+  else : > "$OUT"
+  fi
+fi
+# A non-zero exit is common when a profile reports errors; the report is still written.
+exit 0

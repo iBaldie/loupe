@@ -1,0 +1,277 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<pdfpreflight version="22.0">
+	<package>
+		<id3>2c027a22625b8331f4a0db8a35496b0c</id3>
+		<pdfxoutintentlist>
+		</pdfxoutintentlist>
+		<iccprofilelist>
+		</iccprofilelist>
+		<variables>
+		</variables>
+		<conditions>
+			<condition>
+				<id1>Cfb5a658f57b901816c3e8b21fe67823d</id1><id2>C71a66ad0b4fde4d29d6672c96bd9f88f</id2><id3>1a005189a5f38c52a7fa1472e70aa2c8</id3>
+				<name />
+				<comment />
+				<flags user_units="1" edit="1" visible="1" />
+				<atom>
+					<group>Group::CSCOLOR</group>
+					<token>CSCOLOR::SpotColorName</token>
+					<operator>OP::is_contained_in</operator>
+					<data>
+						<list>
+							<item>Cyan Spot</item><item>Magenta Spot</item>
+						</list>
+					</data>
+				</atom>
+			</condition>
+			<condition>
+				<id1>C663da6556db102bc9509edf0ecf6c254</id1><id2>C628d511a0c3df8f5c58dec6884bd2bc6</id2><id3>ef70a6546536ccd835479f6cddc0188e</id3>
+				<name />
+				<comment />
+				<flags user_units="1" edit="1" visible="1" />
+				<atom>
+					<group>Group::CSCOLOR</group>
+					<token>CSCOLOR::ColorSpaceType</token>
+					<operator>OP::is</operator>
+					<data>
+						<list>
+							<item>RGB</item>
+						</list>
+					</data>
+				</atom>
+			</condition>
+		</conditions>
+		<rules>
+			<rule>
+				<id1>R0a636a844b770c1670d87a41404a04fc</id1><id2>R26a7071e97b46aa67517c68bd11b71b7</id2><id3>879e4f70b0103c76939be0e921cda561</id3>
+				<name>Object uses spot colour Cyan Spot or Magenta Spot</name>
+				<comment>Object uses spot colour Cyan Spot or Magenta Spot</comment>
+				<flags analysis="17" condition_logic="0" ignore_objects="0" edit="1" visible="1" />
+				<creation>D:20261214000000+00'00'</creation>
+				<modification>D:20261214000000+00'00'</modification>
+				<report_no_match />
+				<proc_steps_options>0</proc_steps_options>
+				<conditions>
+					<condition>Cfb5a658f57b901816c3e8b21fe67823d</condition>
+				</conditions>
+			</rule>
+			<rule>
+				<id1>R5e614899b5d2acdb3213c16850d05aac</id1><id2>Rd5ebab30c78808ee5f0428b80900fc97</id2><id3>e04b1530417b4bf51adc882ce4864806</id3>
+				<name>Page uses RGB colour</name>
+				<comment>Page uses RGB colour</comment>
+				<flags analysis="17" condition_logic="0" ignore_objects="0" edit="1" visible="1" />
+				<creation>D:20261214000000+00'00'</creation>
+				<modification>D:20261214000000+00'00'</modification>
+				<report_no_match />
+				<proc_steps_options>0</proc_steps_options>
+				<conditions>
+					<condition>C663da6556db102bc9509edf0ecf6c254</condition>
+				</conditions>
+			</rule>
+		</rules>
+		<rulesets>
+		</rulesets>
+		<fixups>
+			<fixup>
+				<id1>F2f5d8c62d8eac767f87c1c635ca522d6</id1><id2>F272b5f82eaa857ba6a8f881b2767866f</id2><id3>5cff96011b27ebc9364d8a9a749c4460</id3>
+				<name>Mark spot areas with a hairline box</name>
+				<comment>Draws a hairline box around objects in Cyan Spot or Magenta Spot</comment>
+				<flags user_units="1" scope="16" edit="1" visible="1"></flags>
+				<creation>D:20261214000000+00'00'</creation>
+				<modification>D:20261214000000+00'00'</modification>
+				<fcfgs><fcfg><ffeat>WBShape</ffeat><fparams></fparams></fcfg></fcfgs>
+				<reportFailed></reportFailed>
+				<proc_steps_options>0</proc_steps_options>
+			</fixup>
+			<fixup>
+				<id1>F124c509a9c734063ce70bcfd5b6d2d4e</id1><id2>Fca458dc720bb9f8e9ce6d86eea9f5f36</id2><id3>088f262875e213f9e8585b05640ce097</id3>
+				<name>Add crop marks</name>
+				<comment>Adds crop marks outside the TrimBox</comment>
+				<flags user_units="1" scope="16" edit="1" visible="1"></flags>
+				<creation>D:20261214000000+00'00'</creation>
+				<modification>D:20261214000000+00'00'</modification>
+				<fcfgs><fcfg><ffeat>CropMarks</ffeat><fparams></fparams></fcfg></fcfgs>
+				<reportFailed></reportFailed>
+				<proc_steps_options>0</proc_steps_options>
+			</fixup>
+			<fixup>
+				<id1>Fc1f58924ffc09413e6ea64abc278cb01</id1><id2>F15f76a4337dd35b915e9780174991466</id2><id3>d18b7a4bb0e008ccd897fe77bfc47381</id3>
+				<name>Convert Cyan Spot and Magenta Spot to CMYK</name>
+				<comment>Turns the two sample spots into process colour</comment>
+				<flags user_units="1" scope="16" edit="1" visible="1"></flags>
+				<creation>D:20261214000000+00'00'</creation>
+				<modification>D:20261214000000+00'00'</modification>
+				<fcfgs><fcfg><ffeat>ConvertColors</ffeat><fparams></fparams></fcfg></fcfgs>
+				<reportFailed></reportFailed>
+				<proc_steps_options>0</proc_steps_options>
+			</fixup>
+			<fixup>
+				<id1>F36c137fbc084c33de084326b663b4bd4</id1><id2>Fdf83f2ef9e002dae974ebe2c570755ea</id2><id3>20d4476476efb08a5da18439b9dd3ae6</id3>
+				<name>Convert RGB objects to CMYK</name>
+				<comment>Turns RGB objects into process colour</comment>
+				<flags user_units="1" scope="16" edit="1" visible="1"></flags>
+				<creation>D:20261214000000+00'00'</creation>
+				<modification>D:20261214000000+00'00'</modification>
+				<fcfgs><fcfg><ffeat>ConvertColors</ffeat><fparams></fparams></fcfg></fcfgs>
+				<reportFailed></reportFailed>
+				<proc_steps_options>0</proc_steps_options>
+			</fixup>
+			<fixup>
+				<id1>Fa36add45683e9182547fe2d36dbe97b7</id1><id2>Fb30e62a9a62990bbd8dc92cf589ea927</id2><id3>6693b5f4a8597ae449648f0f0beb085c</id3>
+				<name>Embed an output intent</name>
+				<comment>Embeds the output intent of the chosen print condition</comment>
+				<flags user_units="1" scope="16" edit="1" visible="1"></flags>
+				<creation>D:20261214000000+00'00'</creation>
+				<modification>D:20261214000000+00'00'</modification>
+				<fcfgs><fcfg><ffeat>OutputIntent</ffeat><fparams></fparams></fcfg></fcfgs>
+				<reportFailed></reportFailed>
+				<proc_steps_options>0</proc_steps_options>
+			</fixup>
+		</fixups>
+		<fixupsets>
+			<fixupset>
+				<id1>U92c1948c30ff21d3e0f7a72f052de7fe</id1><id2>U539a047e711e63188ee2156fdbfb8cf3</id2><id3>e4774cdda0793f86414e8b9140bb6db4</id3>
+				<name>Sample 1 fixups</name>
+				<fixups><fixup>F2f5d8c62d8eac767f87c1c635ca522d6</fixup></fixups>
+			</fixupset>
+			<fixupset>
+				<id1>U423aaf704b9c237ca479c61fb072047f</id1><id2>U3ba1c9456a458d4351e2640dcc005eb1</id2><id3>270c1b084f3f146eb5787075158d9c53</id3>
+				<name>Sample 2 fixups</name>
+				<fixups><fixup>Fc1f58924ffc09413e6ea64abc278cb01</fixup></fixups>
+			</fixupset>
+			<fixupset>
+				<id1>Uf10127e2a2836eda1923888bea40a353</id1><id2>U8d83bed378e48c8e49520a4f66741fb0</id2><id3>532a7b8e0328a8d05a8e6258b28b9a36</id3>
+				<name>Sample 3 fixups</name>
+				<fixups><fixup>Fa36add45683e9182547fe2d36dbe97b7</fixup></fixups>
+			</fixupset>
+		</fixupsets>
+		<profiles>
+			<profile>
+				<id1>P95908ffb64718757528711988d31ef3d</id1><id2>P3b3930f8ce730c94258d19aaf9c1eb23</id2><id3>ec6ef230f1828039ee794566b9c58adc</id3>
+				<name>Sample 1 - Mark spot areas</name>
+				<comment>Sample 1 - Mark spot areas</comment>
+				<flags edit="1" visible="1" />
+				<creation>D:20261214000000+00'00'</creation>
+				<modification>D:20261214000000+00'00'</modification>
+				<rulesets>
+				</rulesets>
+				<fixupsets>
+					<fixupset>U92c1948c30ff21d3e0f7a72f052de7fe</fixupset>
+				</fixupsets>
+			</profile>
+			<profile>
+				<id1>Pc8716fd2148c9ca54459149c21e76e3b</id1><id2>Peb19e20d407ebf9bfbc2d82fec59d478</id2><id3>1d665b9b1467944c128a5575119d1cfd</id3>
+				<name>Sample 2 - Convert spots to CMYK</name>
+				<comment>Sample 2 - Convert spots to CMYK</comment>
+				<flags edit="1" visible="1" />
+				<creation>D:20261214000000+00'00'</creation>
+				<modification>D:20261214000000+00'00'</modification>
+				<rulesets>
+				</rulesets>
+				<fixupsets>
+					<fixupset>U423aaf704b9c237ca479c61fb072047f</fixupset>
+				</fixupsets>
+			</profile>
+			<profile>
+				<id1>Pd28368b918e7cebdd21315684857f4a9</id1><id2>P4f782089240a66513f39d4d42a6a03bc</id2><id3>7bc3ca68769437ce986455407dab2a1f</id3>
+				<name>Sample 3 - Embed output intent</name>
+				<comment>Sample 3 - Embed output intent</comment>
+				<flags edit="1" visible="1" />
+				<creation>D:20261214000000+00'00'</creation>
+				<modification>D:20261214000000+00'00'</modification>
+				<rulesets>
+				</rulesets>
+				<fixupsets>
+					<fixupset>Uf10127e2a2836eda1923888bea40a353</fixupset>
+				</fixupsets>
+			</profile>
+		</profiles>
+		<metaprofs>
+			<metaprof>
+				<id1>Mdc693b5754cfdab4a30cc32d02709ae7</id1><id2>M11e75933efd89ab3e7976e5040c99bae</id2><id3>5fc25157650d0cb24f02216d904584df</id3>
+				<name>Sample Spot Preflight Plan</name>
+				<comment>Generated Loupe test fixture: checks for the spot colours Cyan Spot and Magenta Spot, marks and converts them, then embeds an output intent.</comment>
+				<flags edit="1" visible="1" />
+				<creation>D:20261214000000+00'00'</creation>
+				<modification>D:20261214000000+00'00'</modification>
+				<sequence>
+				<step type="1">
+					<enabled disablednext="-2">1</enabled>
+					<pageselector>all</pageselector>
+					<severity>3</severity>
+					<rule check_severity="3" check_timing="2">R0a636a844b770c1670d87a41404a04fc</rule>
+					<ppoptions>
+						<ppoption ret="0" next="-2" />
+						<ppoption ret="1" next="1" />
+					</ppoptions>
+				</step>
+				<step type="0">
+					<enabled disablednext="2">1</enabled>
+					<omitfixups>0</omitfixups>
+					<pageselector>all</pageselector>
+					<profile>P95908ffb64718757528711988d31ef3d</profile>
+					<ppoptions>
+						<ppoption ret="0" next="2" certify="0" />
+						<ppoption ret="1" next="2" certify="0" />
+						<ppoption ret="2" next="2" certify="0" />
+						<ppoption ret="3" next="2" certify="0" />
+					</ppoptions>
+				</step>
+				<step type="2">
+					<enabled disablednext="3">1</enabled>
+					<pageselector>all</pageselector>
+					<fixup>F124c509a9c734063ce70bcfd5b6d2d4e</fixup>
+					<ppoptions>
+						<ppoption ret="0" next="3" />
+						<ppoption ret="1" next="3" />
+					</ppoptions>
+				</step>
+				<step type="0">
+					<enabled disablednext="4">1</enabled>
+					<omitfixups>0</omitfixups>
+					<pageselector>all</pageselector>
+					<profile>Pc8716fd2148c9ca54459149c21e76e3b</profile>
+					<ppoptions>
+						<ppoption ret="0" next="4" certify="0" />
+						<ppoption ret="1" next="4" certify="0" />
+						<ppoption ret="2" next="4" certify="0" />
+						<ppoption ret="3" next="4" certify="0" />
+					</ppoptions>
+				</step>
+				<step type="1">
+					<enabled disablednext="6">1</enabled>
+					<pageselector>all</pageselector>
+					<severity>3</severity>
+					<rule check_severity="3" check_timing="2">R5e614899b5d2acdb3213c16850d05aac</rule>
+					<ppoptions>
+						<ppoption ret="0" next="6" />
+						<ppoption ret="1" next="5" />
+					</ppoptions>
+				</step>
+				<step type="2">
+					<enabled disablednext="6">1</enabled>
+					<pageselector>all</pageselector>
+					<fixup>F36c137fbc084c33de084326b663b4bd4</fixup>
+					<ppoptions>
+						<ppoption ret="0" next="6" />
+						<ppoption ret="1" next="6" />
+					</ppoptions>
+				</step>
+				<step type="0">
+					<enabled disablednext="-1">1</enabled>
+					<omitfixups>0</omitfixups>
+					<pageselector>all</pageselector>
+					<profile>Pd28368b918e7cebdd21315684857f4a9</profile>
+					<ppoptions>
+						<ppoption ret="0" next="-1" certify="0" />
+						<ppoption ret="1" next="-1" certify="0" />
+						<ppoption ret="2" next="-1" certify="0" />
+						<ppoption ret="3" next="-1" certify="0" />
+					</ppoptions>
+				</step>
+				</sequence>
+			</metaprof>
+		</metaprofs>
+	</package>
+</pdfpreflight>

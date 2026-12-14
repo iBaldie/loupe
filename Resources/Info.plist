@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleDevelopmentRegion</key><string>en</string>
+	<key>CFBundleDisplayName</key><string>Loupe</string>
+	<key>CFBundleName</key><string>Loupe</string>
+	<key>CFBundleExecutable</key><string>Loupe</string>
+	<key>CFBundleIdentifier</key><string>uk.liambaldwin.loupe</string>
+	<key>CFBundleIconFile</key><string>AppIcon</string>
+	<key>CFBundlePackageType</key><string>APPL</string>
+	<key>CFBundleShortVersionString</key><string>1.0.0</string>
+	<key>CFBundleVersion</key><string>1</string>
+	<key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
+	<key>LSMinimumSystemVersion</key><string>26.0</string>
+	<key>LSApplicationCategoryType</key><string>public.app-category.graphics-design</string>
+	<key>NSHighResolutionCapable</key><true/>
+	<key>NSSupportsAutomaticGraphicsSwitching</key><true/>
+	<key>NSHumanReadableCopyright</key><string>Copyright © 2026 Liam Baldwin. All rights reserved.</string>
+	<!--
+		PDF documents: Viewer (Loupe never overwrites the original; edits are Save As only).
+		LSHandlerRank is Default, not Owner. Owner is for the format's vendor (Preview / Adobe).
+		A third-party viewer should use Default so it is offered as a handler without claiming the type.
+		The in-app "Make Loupe default" command still sets Loupe as the user's chosen handler.
+		CFBundleTypeIconFile is LoupePDF, produced from Resources/LoupePDF.iconset by scripts/bundle.sh.
+	-->
+	<key>CFBundleDocumentTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleTypeName</key><string>PDF Document</string>
+			<key>CFBundleTypeIconFile</key><string>LoupePDF</string>
+			<key>CFBundleTypeRole</key><string>Viewer</string>
+			<key>LSHandlerRank</key><string>Default</string>
+			<key>LSItemContentTypes</key><array><string>com.adobe.pdf</string></array>
+		</dict>
+	</array>
+</dict>
+</plist>

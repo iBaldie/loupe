@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<pdfpreflight version="15.0">
+  <package>
+    <conditions/><rules/><rulesets>
+      <ruleset><name>Sample rules</name><comment/><flags/><rules><rule/></rules></ruleset>
+    </rulesets>
+    <fixups/><fixupsets/><actions/>
+    <profiles>
+      <profile>
+        <name>Sample Check</name>
+        <comment>Synthetic profile for Loupe tests</comment>
+        <flags/>
+        <rulesets><ruleset/></rulesets>
+        <fixupsets/>
+      </profile>
+    </profiles>
+  </package>
+</pdfpreflight>

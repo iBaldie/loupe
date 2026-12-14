@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<report xsi:schemaLocation="http://www.callassoftware.com/namespace/pi4 pi4_results_schema.xsd" xmlns="http://www.callassoftware.com/namespace/pi4" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <document>
+    <doc_info>
+      <filename>sample-business-cards.pdf</filename>
+    </doc_info>
+    <pages>
+      <page id="PAG1" nr="1" mediabox="0.0/0.0/260.79/153.07" trimbox="4.25/4.25/256.54/148.82"/>
+    </pages>
+  </document>
+  <profile_info creator_id="R1">
+    <profile_name>Sample Check</profile_name>
+    <rules>
+      <rule id="RUL1" creator_id="R-a"><display_name>Bleed is smaller than 3 mm</display_name></rule>
+      <rule id="RUL2" creator_id="R-b"><display_name>Hairline below 0.25 pt</display_name></rule>
+      <rule id="RUL3" creator_id="R-c"><display_name>Document uses spot colour Violet</display_name></rule>
+    </rules>
+    <fixups>
+      <fixup fixup_id="FIX1" creator_id="F-a"><display_name>Set minimum line width to 0.25 pt</display_name></fixup>
+    </fixups>
+  </profile_info>
+  <results>
+    <hits rule_id="RUL1" severity="Warning">
+      <hit page="1" llx="0" lly="0" urx="260.79" ury="153.07" type="XObj"/>
+    </hits>
+    <hits rule_id="RUL2" severity="Error">
+      <hit page="1" llx="40" lly="60" urx="120" ury="90" type="Stroke"/>
+    </hits>
+    <hits rule_id="RUL3" severity="Info">
+      <hit page="1" llx="20" lly="30" urx="240" ury="140" type="Fill"/>
+    </hits>
+    <fixup fixup_id="FIX1" count="12" severity="SUCCESS"/>
+  </results>
+  <information>
+    <product_name>pdfToolbox</product_name>
+    <product_version>16.2 (672) (test double)</product_version>
+    <date_time>2026-12-02T16:00:00Z</date_time>
+  </information>
+</report>

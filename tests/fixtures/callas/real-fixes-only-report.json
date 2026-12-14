@@ -1,0 +1,128 @@
+{
+ "env": {
+  "duration": "00:00:01",
+  "homedir": "redacted",
+  "jobID": "",
+  "language": "en",
+  "licenses": [],
+  "name": "redacted",
+  "os": "macOS 26.6.2",
+  "pathDelimiter": "/",
+  "platform": "Macintosh",
+  "product": "callas pdfToolbox Server",
+  "stage": 0,
+  "testmode": false,
+  "user": "redacted",
+  "version": "16.2 (672)"
+ },
+ "result": {
+  "checks": [],
+  "comment": "Optimizes the current PDF document for digital printing. Converts all colors - including spot colors - to CMYK.",
+  "fixups": [
+   {
+    "comment": "Turns the appearance of all annotations into regular page content. ",
+    "customId": "",
+    "id": "Fc23d2f8429a22b5e7735e8649d163601",
+    "name": "Flatten all annotations into page contents",
+    "numFailed": 0,
+    "numSucceeded": 0
+   },
+   {
+    "comment": "Turns the appearance of all form  fields into regular page content.",
+    "customId": "",
+    "id": "F9028eef359adbb04de7091b14956130c",
+    "name": "Flatten all form fields into page contents",
+    "numFailed": 0,
+    "numSucceeded": 0
+   },
+   {
+    "comment": "Sets the  minimum line width to 0.14 pt.",
+    "customId": "",
+    "id": "F9ef16453fbfe528b4a8b218795593fde",
+    "name": "Set minimum line width to 0.14 pt",
+    "numFailed": 0,
+    "numSucceeded": 4
+   },
+   {
+    "comment": "Removes any halftone information in the page description.",
+    "customId": "",
+    "id": "Fa15ba5cccbc8fd676d326cb70ba3d384",
+    "name": "Discard halftone information",
+    "numFailed": 0,
+    "numSucceeded": 0
+   },
+   {
+    "comment": "For any images that have a bit depth of 16 these images will be resaved as 8 bit images. This may be useful if the PDF document is to be saved as a PDF/X-1a,  PDF/X-3 or PDF/A-1 file (for which the maximum bit depth is 8 bit).",
+    "customId": "",
+    "id": "F2636cf55903137735ad6d4cd64110e1a",
+    "name": "Reduce bit depth for 16 bit images to 8 bit",
+    "numFailed": 0,
+    "numSucceeded": 0
+   },
+   {
+    "comment": "Sets the transparency blend color space to DeviceCMYK. If any transparency in the PDF would be flattened, objects created during this step will then be created in the DeviceCMYK color space.",
+    "customId": "",
+    "id": "F16c4272aeecce5636c22fbbd1db29e3d",
+    "name": "Force blend color space to DeviceCMYK",
+    "numFailed": 0,
+    "numSucceeded": 0
+   },
+   {
+    "comment": "Downsamples color images to 300 ppi if their resolution is above 450 ppi.",
+    "customId": "",
+    "id": "F494ad5188f71469b5789a7a07fda1515",
+    "name": "Downsample color images to 300 ppi if above 450 ppi",
+    "numFailed": 0,
+    "numSucceeded": 0
+   },
+   {
+    "comment": "Downsamples grayscale images to 300 ppi if their resolution is above 450 ppi.",
+    "customId": "",
+    "id": "Fae08ca6ac0e1ce55174826df1c099b4d",
+    "name": "Downsample grayscale images to 300 ppi if above 450 ppi",
+    "numFailed": 0,
+    "numSucceeded": 0
+   },
+   {
+    "comment": "Any objects (except XMP Metadata) that are not compressed will be compressed using ZIP compression.  Objects that are already compressed will not be recompressed.",
+    "customId": "",
+    "id": "Fd437a19d82a15f951ca509ebb9d40822",
+    "name": "Compress all uncompressed objects using lossless ZIP compression",
+    "numFailed": 0,
+    "numSucceeded": 0
+   },
+   {
+    "comment": "Recompresses any objects compressed as LZW into ZIP. This is a completely lossless processing step that may be required if the PDF is to be converted to PDF/X or PDF/A (for which LZW is prohibited).",
+    "customId": "",
+    "id": "F62d8d1b8667df33820e236ca093094e6",
+    "name": "Recompress LZW as ZIP",
+    "numFailed": 0,
+    "numSucceeded": 0
+   },
+   {
+    "comment": "Converts all RGB, device independent and spot colors to CMYK using PSO Coated v3 (ECI) as the destination profile.",
+    "customId": "",
+    "id": "Ff49c213ce68213a3ed9e6d57153a4207",
+    "name": "Convert color to 4c for digital printing",
+    "numFailed": 0,
+    "numSucceeded": 494
+   }
+  ],
+  "numErrors": 0,
+  "numInfos": 0,
+  "numWarnings": 0,
+  "profile": "Convert for Digital printing (color)",
+  "reports": [],
+  "resultFiles": [],
+  "retCode": 5
+ },
+ "steps": [
+  {
+   "comment": "Optimizes the current PDF document for digital printing. Converts all colors - including spot colors - to CMYK.",
+   "duration": 0.72,
+   "name": "Convert for Digital printing (color)",
+   "retCode": 5,
+   "type": "profile"
+  }
+ ]
+}

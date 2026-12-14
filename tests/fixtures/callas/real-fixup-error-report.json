@@ -1,0 +1,90 @@
+{
+ "env": {
+  "duration": "00:00:01",
+  "homedir": "redacted",
+  "jobID": "",
+  "language": "en",
+  "licenses": [],
+  "name": "redacted",
+  "os": "macOS 26.6.2",
+  "pathDelimiter": "/",
+  "platform": "Macintosh",
+  "product": "callas pdfToolbox Server",
+  "stage": 0,
+  "testmode": false,
+  "user": "redacted",
+  "version": "16.2 (672)"
+ },
+ "result": {
+  "checks": [
+   {
+    "comment": "",
+    "conditions": [
+     {
+      "id": "DOCINFO_Group::DOCINFO_HasAFieldWhoseKeyIs",
+      "name": "Has a field whose key is"
+     }
+    ],
+    "customId": "",
+    "hits": [
+     {
+      "triggers": []
+     }
+    ],
+    "id": "R609eff251ce1ac3996c91244d64cd535",
+    "name": "Check Duplo Template",
+    "numHits": 1,
+    "pageNumbers": [],
+    "severity": 3
+   }
+  ],
+  "comment": "",
+  "fixups": [],
+  "numErrors": 1,
+  "numInfos": 0,
+  "numWarnings": 0,
+  "processplan": "Duplo 648 Tagger",
+  "profile": "Check Duplo Template",
+  "reports": [],
+  "resultFiles": [],
+  "retCode": 8
+ },
+ "steps": [
+  {
+   "duration": 0.22,
+   "name": "Duplo 648 Tagger",
+   "retCode": 0,
+   "type": "processplan"
+  },
+  {
+   "duration": 0.002,
+   "name": "duplo_tagger_init",
+   "retCode": 0,
+   "type": "variable"
+  },
+  {
+   "duration": 0.084,
+   "name": "Is Landscape",
+   "retCode": 3,
+   "type": "check"
+  },
+  {
+   "duration": 0.081,
+   "name": "Rotate Landscape Odd/Even",
+   "retCode": 5,
+   "type": "fixup"
+  },
+  {
+   "duration": 0.001,
+   "name": "duplo_template_detect",
+   "retCode": 8,
+   "type": "variable"
+  },
+  {
+   "duration": 0.048,
+   "name": "Check Duplo Template",
+   "retCode": 8,
+   "type": "check"
+  }
+ ]
+}

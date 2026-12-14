@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<pdfpreflight version="15.0">
+  <package>
+    <conditions/><rules/><rulesets/><fixups>
+      <fixup><name>FCROP:Crop pages to TrimBox</name><comment/><flags/><fcfgs/></fixup>
+    </fixups>
+    <fixupsets><fixupset><name>set</name><fixup/></fixupset></fixupsets>
+    <actions/>
+    <profiles>
+      <profile>
+        <name>Sample Fixup</name>
+        <comment>Synthetic fixup package for Loupe tests</comment>
+        <flags/>
+        <rulesets/>
+        <fixupsets><fixup/></fixupsets>
+      </profile>
+    </profiles>
+  </package>
+</pdfpreflight>

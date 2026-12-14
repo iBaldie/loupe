@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<report xsi:schemaLocation="http://www.callassoftware.com/namespace/pi4 pi4_results_schema.xsd" xmlns="http://www.callassoftware.com/namespace/pi4" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+	<document></document>
+	<profile_info creator_id="R609eff251ce1ac3996c91244d64cd535">
+		<profile_name>Check Duplo Template</profile_name>
+		<profile_comment></profile_comment>
+		<meta_data>
+		</meta_data>
+		<conditions>
+			<condition id="CND1" creator_id="Cddb79f0e7d53ff7f9ceab95801073c2f" property_key="DOCINFO::HasAFieldWhoseKeyIs">
+				<display_name></display_name>
+				<display_comment></display_comment>
+				<rules>
+					<rule id="RUL1">
+					</rule>
+				</rules>
+			</condition>
+		</conditions>
+		<rules>
+			<rule id="RUL1" creator_id="R609eff251ce1ac3996c91244d64cd535">
+				<display_name>Check Duplo Template</display_name>
+				<display_comment></display_comment>
+				<display_nomatch></display_nomatch>
+				<conditions>
+					<condition id="CND1">
+					</condition>
+				</conditions>
+				<rulesets>
+					<ruleset ruleset_id="RS1">
+						<severity>Error</severity>
+					</ruleset>
+				</rulesets>
+			</rule>
+		</rules>
+		<rulesets>
+			<ruleset id="RS1" creator_id="S8663467c607e9581848fb4843a83bf10">
+				<display_name>Automatic Rule Set</display_name>
+				<display_comment>Automatic Rule Set</display_comment>
+				<rules>
+					<rule rule_id="RUL1"></rule>
+				</rules>
+			</ruleset>
+		</rulesets>
+		<fixups>
+		</fixups>
+		<sequencesteps>
+			<sequencestep type="processplan">
+				<display_name>Duplo 648 Tagger</display_name>
+				<display_comment></display_comment>
+			</sequencestep>
+			<sequencestep type="variable">
+				<display_name>duplo_tagger_init</display_name>
+				<display_comment></display_comment>
+			</sequencestep>
+			<sequencestep type="check">
+				<display_name>Is Landscape</display_name>
+				<display_comment></display_comment>
+			</sequencestep>
+			<sequencestep type="fixup">
+				<display_name>Rotate Landscape Odd/Even</display_name>
+				<display_comment></display_comment>
+				<fixups>
+					<fixup fixup_id="FIX1" creator_id="F0ee9b26481b783e07efbc6b422a63c07">
+						<display_name>Rotate Landscape Odd/Even</display_name>
+						<display_comment></display_comment>
+					</fixup>
+				</fixups>
+			</sequencestep>
+			<sequencestep type="variable">
+				<display_name>duplo_template_detect</display_name>
+				<display_comment></display_comment>
+			</sequencestep>
+		</sequencesteps>
+	</profile_info>
+	<results>
+		<hits rule_id="RUL1" severity="Error">
+			<hit type="DocumentInfo">
+				<triggers>
+				</triggers>
+			</hit>
+		</hits>
+		<fixup fixup_id="FIX1" count="12" severity="SUCCESS">
+		</fixup>
+	</results>
+	<information>
+		<product_name>pdfToolbox</product_name>
+		<product_version>16.2 (672) (arm64)</product_version>
+		<date_time>2026-12-02T19:40:18Z</date_time>
+		<username>redacted</username>
+		<computername>redacted</computername>
+		<operating_system>macOS 26.6.2</operating_system>
+		<duration>00:00:01</duration>
+		<report_language>en</report_language>
+	</information>
+</report>
