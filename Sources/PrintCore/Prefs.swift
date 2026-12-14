@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Copyright (c) 2026 Liam Baldwin
+
 import Foundation
 
 /// Loupe's remembered settings. Every option the user turns on or off is kept here under the `loupe.` prefix, so it

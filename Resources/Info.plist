@@ -16,7 +16,7 @@
 	<key>LSApplicationCategoryType</key><string>public.app-category.graphics-design</string>
 	<key>NSHighResolutionCapable</key><true/>
 	<key>NSSupportsAutomaticGraphicsSwitching</key><true/>
-	<key>NSHumanReadableCopyright</key><string>Copyright © 2026 Liam Baldwin. All rights reserved.</string>
+	<key>NSHumanReadableCopyright</key><string>Copyright © 2026 Liam Baldwin. Licensed under AGPL-3.0-or-later. Source: https://github.com/iBaldie/loupe</string>
 	<!--
 		PDF documents: Viewer (Loupe never overwrites the original; edits are Save As only).
 		LSHandlerRank is Default, not Owner. Owner is for the format's vendor (Preview / Adobe).

@@ -1,3 +1,5 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+/* Copyright (c) 2026 Liam Baldwin */
 /* Private to the shim: shared between ppv.c and edit.c. */
 #ifndef PPV_INTERNAL_H
 #define PPV_INTERNAL_H

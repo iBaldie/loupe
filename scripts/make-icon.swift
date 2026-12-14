@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Copyright (c) 2026 Liam Baldwin
+
 // Renders the app icon (1024 master + iconset sizes). Run: swift scripts/make-icon.swift <out.iconset>
 import AppKit
 import CoreGraphics

@@ -1,4 +1,6 @@
 #!/bin/bash
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (c) 2026 Liam Baldwin
 # Callas screenshots, driven by the app's own launch flags, using the fake pdfToolbox test double.
 #   scripts/shots-callas.sh "<path to Loupe binary>" <fixtures dir> <out dir> [real-kfpx-folder]
 # Path-valued flags use --flag=value so AppKit does not try to open them as documents.

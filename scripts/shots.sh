@@ -1,4 +1,6 @@
 #!/bin/bash
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (c) 2026 Liam Baldwin
 # Drives the built app with launch flags and captures its own window (see Automation.swift).
 #   scripts/shots.sh "<path to .app>" <fixtures dir> <out dir>
 set -eo pipefail

@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (c) 2026 Liam Baldwin
 """Finder mock-up of the Loupe PDF document icon at 512, 128, 32 and 16 px (true pixel sizes, not scaled).
-Copyright (c) 2026 Liam Baldwin. All rights reserved."""
+Copyright (c) 2026 Liam Baldwin. Licensed under AGPL-3.0-or-later."""
 from pathlib import Path
 import numpy as np
 from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont

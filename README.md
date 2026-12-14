@@ -3,7 +3,8 @@
 **Loupe** is a native macOS PDF viewer/editor for print production.
 Website: https://liambaldwin.uk/loupe/
 
-Copyright © 2026 Liam Baldwin. All rights reserved.
+Copyright (c) 2026 Liam Baldwin. Licensed under the GNU AGPL-3.0-or-later. Source: https://github.com/iBaldie/loupe
+
 SwiftUI `NavigationSplitView` (page thumbnails · page canvas · inspector), light & dark mode,
 SF Symbols toolbar, with **MuPDF** doing the print-accurate work.
 
@@ -49,7 +50,7 @@ The app also takes automation flags (used for the screenshots, see `scripts/shot
 --appearance light|dark --window 1600x1000 --snapshot out.png`.
 
 ## Stack
-* **Swift 6.4 / SwiftUI + AppKit**, built with SwiftPM and the Command Line Tools only (no Xcode project).
+* **Swift 6.4 / SwiftUI + AppKit**, built with SwiftPM (no Xcode project).
   SwiftUI's `@State` is a macro in the macOS 26 SDK whose plugin ships only with Xcode, so the code
   uses the property-wrapper type through `typealias PState = SwiftUI.State`.
 * **PDFKit** for the normal page rendering, thumbnails and PDF-space geometry.
@@ -61,12 +62,36 @@ The app also takes automation flags (used for the screenshots, see `scripts/shot
   `Contents/Frameworks`, rewrites install names to `@rpath`, signs everything ad-hoc with the
   hardened runtime and builds the .dmg with `hdiutil`.
 
-## Build
-Source: https://github.com/iBaldie/loupe. The packaged
-`.app` and `Loupe-1.1.0.dmg` are written to `~/Builds/loupe/dist-release/`.
+## Build from source
+Requirements:
+* A Mac with Apple silicon running **macOS 26** or later (Homebrew's MuPDF dylibs target macOS 26).
+* **Xcode 26** or later (the Swift 6 toolchain; Xcode's `actool` also compiles the appearance-aware
+  app icon). If you have more than one Xcode, point the build at it, e.g.
+  `export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer`. The Command Line Tools alone
+  also build the app; the icon then falls back to `AppIcon.icns`.
+* **Homebrew** at `/opt/homebrew` with MuPDF (this pulls in the other libraries the app bundles):
+  ```
+  brew install mupdf
+  ```
+
+Build, test and package:
 ```
-scripts/bundle.sh ../dist-release        # on the Mac, from ~/Builds/loupe/src: needs Swift CLT + Homebrew mupdf (build time only)
+git clone https://github.com/iBaldie/loupe.git
+cd loupe
+swift build -c release                                   # builds Loupe and ppvcli
+"$(swift build -c release --show-bin-path)/ppvcli" selftest tests/expected/groundtruth.json tests/fixtures
+scripts/bundle.sh ../dist                                # ../dist/Loupe.app and ../dist/Loupe-<version>.dmg
 ```
+The self-test ends with `RESULT: <n> passed, 0 failed` and exits non-zero on any failure.
+`scripts/bundle.sh` copies libmupdf and every non-system dependency (28 dylibs) into
+`Contents/Frameworks`, rewrites their install names to `@rpath`, copies LICENSE and
+THIRD-PARTY-NOTICES.txt into `Contents/Resources`, signs everything ad-hoc with the hardened
+runtime and builds the .dmg with `hdiutil`. Open the result with right-click ▸ Open the first time
+(it is not notarised).
+
+To install your build: quit Loupe, copy `../dist/Loupe.app` to /Applications and run
+`xattr -dr com.apple.quarantine /Applications/Loupe.app` if macOS quarantined it.
+
 ## Notarisation (not done)
 Needs an Apple Developer account: a **Developer ID Application** certificate in the keychain and
 `notarytool` (ships with full **Xcode**; not in the Command Line Tools here). Then:
@@ -81,15 +106,32 @@ timestamp when a real identity is used, and a single entitlement
 signed; removable once everything is signed with the same Team ID).
 
 ## Tests
-`tests/make_synthetic.py` builds a fixture with known problems; `tests/groundtruth.py` produces
-independent ground truth on Linux with Ghostscript `tiffsep` (4× supersampled), poppler
-(`pdfinfo -box`, `pdffonts`, `pdfimages -list`) and pikepdf; `ppvcli selftest` compares the app's
-engine against it (boxes, fonts, images/ppi, plate lists, coverage, TAC, ink readout incl. an
-overprint overlap pixel, spot alternates, hairlines, rich black, overprint, box save round trips,
-plate toggle compositing, findings, report export).
+`ppvcli selftest` compares the app's MuPDF engine against independent ground truth
+(`tests/expected/groundtruth.json`): boxes, fonts, images/ppi, plate lists, coverage, TAC, ink
+readout incl. an overprint overlap pixel, spot alternates, hairlines, rich black, overprint, box
+save round trips, plate toggle compositing, findings and report export; plus the callas
+integration (against the fake CLI in `tests/fixtures/callas`), page arranging, content editing,
+the default-PDF handler and settings.
+
+All fixtures are synthetic:
+* `tests/make_synthetic.py` (Ghostscript) builds `synthetic-preflight.pdf` with known problems.
+* `tests/make_cards.py` (pikepdf + fontTools) builds `sample-business-cards.pdf`, a neutral
+  12-page card file with Orange and Violet spot inks.
+* `tests/groundtruth.py` regenerates the ground truth on Linux with Ghostscript `tiffsep`
+  (4× supersampled), poppler (`pdfinfo -box`, `pdffonts`, `pdfimages -list`) and pikepdf.
+
+Customer files that were used during private development are not part of this repository; the
+release tags (`loupe-v1.0.0`, `loupe-v1.1.0`) carry the same synthetic replacements (see
+SOURCE-NOTES.md in each tag).
 
 ## Licence
-Copyright © 2026 Liam Baldwin. All rights reserved.
+Copyright (c) 2026 Liam Baldwin.
 
-See LICENSES.md — MuPDF is **AGPL-3.0**: fine for internal use; distributing the app
-requires publishing the source under AGPL or a commercial MuPDF licence. Licences: https://liambaldwin.uk/loupe/licences/
+Loupe is free software: you can redistribute it and/or modify it under the terms of the GNU
+Affero General Public License as published by the Free Software Foundation, either version 3 of
+the License, or (at your option) any later version (SPDX: `AGPL-3.0-or-later`). See LICENSE.
+
+Loupe links MuPDF and jbig2dec (Artifex Software, AGPL-3.0-or-later) and bundles other
+open-source libraries; see THIRD-PARTY-NOTICES.txt (also shown in the app under Loupe ▸ Licences)
+and LICENSES.md. callas pdfToolbox is a separate commercial product and is not included.
+

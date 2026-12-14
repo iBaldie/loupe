@@ -1,4 +1,6 @@
 #!/bin/bash
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (c) 2026 Liam Baldwin
 # Builds the polished Loupe disk image: window size, icon positions, icon size, hidden toolbar and a
 # background picture (drag-to-Applications). Run on the Mac.
 #

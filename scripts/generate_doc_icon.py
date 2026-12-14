@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (c) 2026 Liam Baldwin
 """Loupe PDF document icon: a macOS 26 style page (folded corner, PDF pill) with a CMYK halftone
 rosette printed on the page. The rosette is the colour structure of the app-icon art
 (icon-options/Loupe-1024.png), re-screened with a finer cell and no glass loupe, rim or highlight.
@@ -8,7 +10,7 @@ Writes Resources/LoupePDF.iconset/*.png (build LoupePDF.icns with iconutil) and
 icon-options/LoupePDF-1024.png. 16/32 px use a simplified master (no pill, stronger outline,
 slightly coarser rosette).
 
-Copyright (c) 2026 Liam Baldwin. All rights reserved.
+Copyright (c) 2026 Liam Baldwin. Licensed under AGPL-3.0-or-later.
 """
 from __future__ import annotations
 import math

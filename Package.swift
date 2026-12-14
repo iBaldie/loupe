@@ -1,4 +1,6 @@
 // swift-tools-version:5.9
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Copyright (c) 2026 Liam Baldwin
 import PackageDescription
 
 // MuPDF comes from Homebrew at build time (/opt/homebrew); scripts/bundle.sh copies

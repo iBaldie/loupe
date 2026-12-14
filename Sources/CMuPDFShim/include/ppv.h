@@ -1,10 +1,11 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+/* Copyright (c) 2026 Liam Baldwin */
 /*
  * ppv.h - thin, exception-safe C shim over MuPDF for Loupe.
  * All MuPDF fz_try/fz_catch handling lives on the C side so Swift never
  * sees setjmp/longjmp. One ppv_doc owns one fz_context; callers must
  * serialise access to a ppv_doc (the Swift wrapper uses a lock).
  *
- * Copyright © 2026 Liam Baldwin. All rights reserved.
  */
 #ifndef PPV_H
 #define PPV_H

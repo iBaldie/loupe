@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (c) 2026 Liam Baldwin
 """Loupe dmg window backgrounds (4 options), Finder mock-ups and a comparison sheet.
 
   python3 dmg/make_backgrounds.py            # writes dmg/backgrounds, dmg/mockups, dmg/dmg-options-sheet.png
@@ -7,7 +9,7 @@ Backgrounds are WIN_W x WIN_H (@1x) and 2x (@2x), from dmg/layout.conf. Mock-ups
 Finder draws it: window chrome, the background, the Loupe icon on the left and an Applications alias on the
 right. The Applications icon in the mock-ups is a stand-in; Finder shows the real system icon.
 
-Copyright (c) 2026 Liam Baldwin. All rights reserved.
+Copyright (c) 2026 Liam Baldwin. Licensed under AGPL-3.0-or-later.
 """
 from __future__ import annotations
 import math

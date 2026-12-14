@@ -1,8 +1,10 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Copyright (c) 2026 Liam Baldwin
+
 import Foundation
 import CoreGraphics
 import PrintCore
 
-// Copyright © 2026 Liam Baldwin. All rights reserved.
 
 /// callas pdfToolbox integration tests. pdfToolbox itself is not installed, so the CLI is a test
 /// double (tests/fixtures/callas/fake-pdftoolbox) that speaks the documented flag syntax and writes

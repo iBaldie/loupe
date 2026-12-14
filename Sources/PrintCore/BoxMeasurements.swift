@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Copyright (c) 2026 Liam Baldwin
+
 import Foundation
 
 /// Dimension labels drawn on page boxes (for example “Trim  210.00 × 297.00 mm”).

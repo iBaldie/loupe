@@ -1,4 +1,6 @@
 #!/bin/bash
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (c) 2026 Liam Baldwin
 # Builds Loupe.app + .dmg (run on the Mac from the source root).
 #   scripts/bundle.sh [output-dir]   (default: ../dist-release)
 # Requires: Swift CLT, Homebrew mupdf at /opt/homebrew (build-time only), iconutil, codesign, hdiutil.
@@ -63,6 +65,8 @@ if [ -n "$CAR" ]; then
 fi
 cp "$OUT/LoupePDF.icns" "$APP/Contents/Resources/LoupePDF.icns"
 cp README.md LICENSES.md Resources/Credits.rtf Resources/COPYRIGHT.txt "$APP/Contents/Resources/" 2>/dev/null || true
+# Loupe's licence and the third-party notices (shown under Loupe > Licences)
+cp LICENSE THIRD-PARTY-NOTICES.txt "$APP/Contents/Resources/"
 printf 'APPL????' > "$APP/Contents/PkgInfo"
 
 echo "==> bundle dylibs"
@@ -119,6 +123,8 @@ cp -R "$APP" "$STAGE/"
 ln -s /Applications "$STAGE/Applications"
 cp README.md "$STAGE/README.md" 2>/dev/null || true
 cp Resources/COPYRIGHT.txt "$STAGE/COPYRIGHT.txt" 2>/dev/null || true
+cp LICENSE "$STAGE/LICENSE.txt"
+cp THIRD-PARTY-NOTICES.txt "$STAGE/THIRD-PARTY-NOTICES.txt"
 VERSION=$(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" Resources/Info.plist)
 DMG="$OUT/Loupe-$VERSION.dmg"
 rm -f "$DMG"

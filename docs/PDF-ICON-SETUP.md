@@ -1,6 +1,6 @@
 # Showing the Loupe PDF icon in Finder
 
-Copyright © 2026 Liam Baldwin. All rights reserved.
+Copyright (c) 2026 Liam Baldwin. Licensed under AGPL-3.0-or-later.
 
 Loupe declares a PDF document type (`com.adobe.pdf`) in its `Info.plist` with
 `CFBundleTypeIconFile = LoupePDF`, `CFBundleTypeRole = Viewer` and `LSHandlerRank = Default`.

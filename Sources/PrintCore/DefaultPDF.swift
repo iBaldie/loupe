@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Copyright (c) 2026 Liam Baldwin
+
 import Foundation
 
 /// Whether Loupe should offer to become the default PDF app, and the UserDefaults that remember

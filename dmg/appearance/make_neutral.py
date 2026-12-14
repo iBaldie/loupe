@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (c) 2026 Liam Baldwin
 """Appearance-neutral Loupe DMG background + Light/Dark Finder previews.
 
 Finder stores ONE background picture per DMG window (.background/background.tiff in .DS_Store)

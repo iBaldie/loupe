@@ -1,9 +1,10 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+/* Copyright (c) 2026 Liam Baldwin */
 /*
  * edit.c - Loupe phase 2 editing on top of MuPDF: colour swap / convert to CMYK (MuPDF colour filter),
  * find/replace text with a glyph check and an installed-font fallback, and per-object recolouring.
  * Every function edits the in-memory document only; the caller saves a NEW file with ppv_save_new.
  *
- * Copyright © 2026 Liam Baldwin. All rights reserved.
  */
 #include "ppv.h"
 #include "ppv_internal.h"

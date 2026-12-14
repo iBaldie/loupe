@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Copyright (c) 2026 Liam Baldwin
+
 import Foundation
 import CoreGraphics
 import PrintCore
@@ -34,6 +37,12 @@ enum SelfTest {
         testDefaultPDF(fixtures: fixtures)
         testBoxMeasurements()
         testStickySettings()
+        let repoRoot = fixtures.deletingLastPathComponent().deletingLastPathComponent()
+        let notices = (try? String(contentsOf: repoRoot.appendingPathComponent("THIRD-PARTY-NOTICES.txt"), encoding: .utf8)) ?? ""
+        check("licence: AGPL-3.0-or-later with the source link, no 'All rights reserved'",
+              AppInfo.licence == "AGPL-3.0-or-later" && AppInfo.sourceURL.absoluteString == "https://github.com/iBaldie/loupe" && !AppInfo.copyright.contains("All rights reserved"))
+        check("licence: THIRD-PARTY-NOTICES covers MuPDF, jbig2dec, GLib, libintl and the LGPL relinking note",
+              ["MuPDF", "jbig2dec", "libglib-2.0.0.dylib", "libintl.8.dylib", "LGPL relinking"].allSatisfy { notices.contains($0) })
         let left = cleanupTestPrefs()
         check("self-test removed its throwaway test preferences", left == 0, "\(left) left in ~/Library/Preferences")
         print("\nRESULT: \(passed) passed, \(failed) failed")

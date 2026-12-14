@@ -1,4 +1,6 @@
 #!/bin/bash
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (c) 2026 Liam Baldwin
 # Fake callas pdfToolbox CLI for Loupe tests. Speaks the official flag syntax
 # (--report=TYPE,TRIGGER,PATH= --outputfile= --licenseserver= --lsmessage= --lsdev
 #  and the alternate --licenseserver --servers=host:port form)

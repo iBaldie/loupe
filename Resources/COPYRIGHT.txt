@@ -1,1 +1,8 @@
-Copyright © 2026 Liam Baldwin. All rights reserved.
+Loupe
+Copyright (c) 2026 Liam Baldwin.
+
+Loupe is free software, licensed under the GNU Affero General Public License v3.0 or later
+(AGPL-3.0-or-later). See LICENSE. Source code: https://github.com/iBaldie/loupe
+
+Loupe bundles MuPDF and jbig2dec (AGPL-3.0-or-later), GLib and libintl (LGPL-2.1-or-later) and
+other open-source libraries: see THIRD-PARTY-NOTICES.txt (in the app under Loupe > Licences).

@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (c) 2026 Liam Baldwin
 """Build tests/fixtures/synthetic-preflight.pdf: a 2-page file with known
 preflight problems (by construction) so the analysis can be checked:
 

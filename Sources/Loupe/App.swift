@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Copyright (c) 2026 Liam Baldwin
+
 import SwiftUI
 import AppKit
 import UniformTypeIdentifiers
@@ -110,6 +113,10 @@ struct ViewerCommands: Commands {
     }
 
     var body: some Commands {
+        CommandGroup(after: .appInfo) {
+            Button("Licences…") { LicencesWindow.show() }
+            Button("Loupe Source Code") { LicencesWindow.openSource() }
+        }
         CommandGroup(replacing: .appSettings) {
             Button("Settings…") { DefaultPDFApp.openSettings() }
                 .keyboardShortcut(",", modifiers: .command)

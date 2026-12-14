@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Copyright (c) 2026 Liam Baldwin
+
 import Foundation
 
 public struct PreflightReport: Codable, Sendable {
@@ -87,7 +90,9 @@ public enum AppInfo {
     public static let bundleID = "uk.liambaldwin.loupe"
     /// Previous identity, used to migrate preferences and a stale default-PDF handler.
     public static let legacyBundleID = "com.printevolved.loupe"
-    public static let copyright = "Copyright © 2026 Liam Baldwin. All rights reserved."
+    public static let copyright = "Copyright © 2026 Liam Baldwin. Licensed under AGPL-3.0-or-later."
+    public static let licence = "AGPL-3.0-or-later"
+    public static let sourceURL = URL(string: "https://github.com/iBaldie/loupe")!
     public static let websiteURL = URL(string: "https://liambaldwin.uk/loupe/")!
     public static let licencesURL = URL(string: "https://liambaldwin.uk/loupe/licences/")!
 }

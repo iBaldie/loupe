@@ -1,4 +1,6 @@
 #!/bin/bash
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (c) 2026 Liam Baldwin
 # Compile Loupe's appearance-aware icon and put it into an existing Loupe.app (run on the Mac).
 #   scripts/compile-appearance-icon.sh [path/to/Loupe.app]      default: ../dist-release/Loupe.app
 # Needs full Xcode 26 (actool). With only the Command Line Tools, actool is not usable.

@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (c) 2026 Liam Baldwin
 """Independent ground truth for the analysis tests, produced on the box with
 Ghostscript (tiffsep), poppler (pdfinfo/pdffonts/pdfimages) and pikepdf.
 Writes tests/expected/groundtruth.json, consumed by `ppvcli selftest`."""

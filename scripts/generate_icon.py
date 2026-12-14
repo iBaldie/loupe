@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (c) 2026 Liam Baldwin
 """Build the Loupe app icon from Liam's chosen concept art.
 
 No restyling and no colour shifts: the only edits are a clean squircle cut-out
@@ -10,7 +12,7 @@ rounded-square tile with registration marks and a colour bar. The tile is
 already a macOS-style squircle (superellipse, n ≈ 5.5). We fit that shape,
 keep every interior pixel as drawn, and place it on the Apple icon grid.
 
-Copyright © 2026 Liam Baldwin. All rights reserved.
+Copyright (c) 2026 Liam Baldwin. Licensed under AGPL-3.0-or-later.
 """
 from __future__ import annotations
 

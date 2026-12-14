@@ -1,3 +1,5 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+/* Copyright (c) 2026 Liam Baldwin */
 /*
  * ppv.c - MuPDF shim for Loupe.
  * Provides: separations rendering (CMYK + spot channels, overprint simulated),
@@ -5,7 +7,6 @@
  * overprint usage, ink coverage / TAC, output intents, PDF/X) as JSON,
  * and page-box editing with incremental save.
  *
- * Copyright © 2026 Liam Baldwin. All rights reserved.
  */
 #include "ppv.h"
 #include <mupdf/fitz.h>

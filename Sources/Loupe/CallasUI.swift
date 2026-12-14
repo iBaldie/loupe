@@ -1,10 +1,12 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Copyright (c) 2026 Liam Baldwin
+
 import SwiftUI
 import AppKit
 import PDFKit
 import PrintCore
 import UniformTypeIdentifiers
 
-// Copyright © 2026 Liam Baldwin. All rights reserved.
 
 struct CallasTab: View {
     let model: ViewerModel
